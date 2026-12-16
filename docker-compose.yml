@@ -1,0 +1,22 @@
+name: salon-frontend
+
+services:
+  salon-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: "https://salon-api.tedelpa.com/api"
+
+    container_name: salon_frontend
+    restart: unless-stopped
+
+    ports:
+      - "80"
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.salon_frontend.rule=Host(`salon.tedelpa.com`)"
+      - "traefik.http.routers.salon_frontend.entrypoints=websecure"
+      - "traefik.http.routers.salon_frontend.tls.certresolver=letsencrypt"
+      - "traefik.http.services.salon_frontend.loadbalancer.server.port=80"
