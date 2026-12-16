@@ -1,0 +1,48 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
+import SalonLayout from '@/layouts/SalonLayout';
+import AgendaPage from '@/pages/AgendaPage';
+import CommissionsPage from '@/pages/CommissionsPage';
+import CustomersPage from '@/pages/CustomersPage';
+import LoginPage from '@/pages/LoginPage';
+import PortalAdminPage from '@/pages/PortalAdminPage';
+import PosPage from '@/pages/PosPage';
+import PublicPortalPage from '@/pages/PublicPortalPage';
+import SuperadminAgenciesPage from '@/pages/SuperadminAgenciesPage';
+import SuperadminPlansPage from '@/pages/SuperadminPlansPage';
+import WalletPage from '@/pages/WalletPage';
+
+function ProtectedRoutes() {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-dvh flex items-center justify-center text-[13px] text-[#5f6672]">Cargando sesión...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  return <SalonLayout />;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<PublicPortalPage />} />
+          <Route path="/reservar/:agencySlug" element={<PublicPortalPage />} />
+          <Route path="/login" element={<LoginPage />} />
+
+          <Route element={<ProtectedRoutes />}>
+            <Route path="/dashboard" element={<Navigate to="/agenda" replace />} />
+            <Route path="/agenda" element={<AgendaPage />} />
+            <Route path="/clientes" element={<CustomersPage />} />
+            <Route path="/caja" element={<PosPage />} />
+            <Route path="/comisiones" element={<CommissionsPage />} />
+            <Route path="/wallet" element={<WalletPage />} />
+            <Route path="/portal-admin" element={<PortalAdminPage />} />
+            <Route path="/superadmin/negocios" element={<SuperadminAgenciesPage />} />
+            <Route path="/superadmin/planes" element={<SuperadminPlansPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+      <Toaster position="top-center" richColors />
+    </AuthProvider>
+  );
+}

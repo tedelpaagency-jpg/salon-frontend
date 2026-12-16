@@ -1,0 +1,59 @@
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8001/api';
+
+export function getToken(): string | null {
+  return localStorage.getItem('salon_token');
+}
+
+export function setToken(token: string | null) {
+  if (token) localStorage.setItem('salon_token', token);
+  else localStorage.removeItem('salon_token');
+}
+
+export function getImpersonatedAgencyId(): string | null {
+  return localStorage.getItem('salon_agency_id');
+}
+
+export function setImpersonatedAgencyId(id: number | null) {
+  if (id) localStorage.setItem('salon_agency_id', String(id));
+  else localStorage.removeItem('salon_agency_id');
+}
+
+export function getCurrentBranchId(): string | null {
+  return localStorage.getItem('salon_branch_id');
+}
+
+export function setCurrentBranchId(id: number | null) {
+  if (id) localStorage.setItem('salon_branch_id', String(id));
+  else localStorage.removeItem('salon_branch_id');
+}
+
+export async function api<T = any>(
+  path: string,
+  options: { method?: string; body?: unknown } = {}
+): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  };
+
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const agencyId = getImpersonatedAgencyId();
+  if (agencyId) headers['X-Agency-Id'] = agencyId;
+
+  const branchId = getCurrentBranchId();
+  if (branchId) headers['X-Branch-Id'] = branchId;
+
+  const res = await fetch(`${API_URL}${path}`, {
+    method: options.method || 'GET',
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || 'Error en la petición');
+  }
+  return data as T;
+}
