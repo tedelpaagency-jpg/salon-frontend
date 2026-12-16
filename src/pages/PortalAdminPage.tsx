@@ -10,8 +10,9 @@ import { formatMoney } from '@/lib/format';
 export default function PortalAdminPage() {
   const { impersonating } = useAuth();
   const [data, setData] = useState<any>(null);
-  const [tab, setTab] = useState<'home' | 'catalog' | 'about' | 'contact'>('home');
+  const [tab, setTab] = useState<'home' | 'catalog' | 'about' | 'contact' | 'domain'>('home');
   const [siteForm, setSiteForm] = useState<any>({});
+  const [customDomain, setCustomDomain] = useState('');
   const [svcOpen, setSvcOpen] = useState(false);
   const [prodOpen, setProdOpen] = useState(false);
   const [svcForm, setSvcForm] = useState({ service_category_id: 0, name: '', duration_minutes: 45, price_dollars: '35', color_hex: '#b8336a' });
@@ -25,6 +26,7 @@ export default function PortalAdminPage() {
         ...res.site,
         about_highlights_text: (res.site?.about_highlights || []).join('\n'),
       });
+      setCustomDomain(res.agency?.custom_domain || '');
       setSvcForm((p) => ({ ...p, service_category_id: res.categories?.[0]?.id || 0 }));
     } catch (err: any) {
       toast.error(err.message);
@@ -41,6 +43,20 @@ export default function PortalAdminPage() {
     e.preventDefault();
     try {
       const res = await api<{ message: string }>('/portal-admin/site', { method: 'POST', body: siteForm });
+      toast.success(res.message);
+      await load();
+    } catch (err: any) {
+      toast.error(err.message);
+    }
+  };
+
+  const saveDomain = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await api<{ message: string }>('/portal-admin/domain', {
+        method: 'POST',
+        body: { custom_domain: customDomain },
+      });
       toast.success(res.message);
       await load();
     } catch (err: any) {
@@ -100,6 +116,7 @@ export default function PortalAdminPage() {
           { id: 'catalog', label: 'Servicios y Productos' },
           { id: 'about', label: 'Conócenos' },
           { id: 'contact', label: 'Contáctanos' },
+          { id: 'domain', label: 'Dominio propio' },
         ].map((t) => (
           <button key={t.id} onClick={() => setTab(t.id as any)} className={`px-3.5 py-1.5 text-[13px] font-semibold rounded-lg cursor-pointer ${tab === t.id ? 'bg-white border border-[#e5e7eb]' : 'text-[#5f6672]'}`}>
             {t.label}
@@ -107,7 +124,35 @@ export default function PortalAdminPage() {
         ))}
       </div>
 
-      {tab !== 'catalog' ? (
+      {tab === 'domain' ? (
+        <form onSubmit={saveDomain} className="bg-white border border-[#e5e7eb] rounded-xl p-5 space-y-4 max-w-2xl">
+          <div>
+            <h2 className="text-[16px] font-semibold">Dominio personalizado del negocio</h2>
+            <p className="text-[13px] text-[#5f6672] mt-0.5">
+              Conecta tu propio dominio o subdominio para que tus clientes reserven directamente bajo tu marca.
+            </p>
+          </div>
+          <div>
+            <label className="block text-[12px] font-medium text-[#5f6672] mb-1">Dominio o subdominio</label>
+            <input
+              type="text"
+              value={customDomain}
+              onChange={(e) => setCustomDomain(e.target.value)}
+              placeholder="ej. citas.tunegocio.com"
+              className="w-full h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]"
+            />
+          </div>
+          <div className="bg-[#f9fafb] border border-[#e5e7eb] rounded-lg p-3.5 text-[12px] text-[#5f6672] space-y-1.5">
+            <div className="font-semibold text-[#111827]">Instrucciones DNS</div>
+            <p>1. En el panel DNS de tu dominio, crea un registro <strong>CNAME</strong> apuntando hacia tu servidor principal (ej. <code>salon.tedelpa.com</code>).</p>
+            <p>2. Agrega el dominio en las reglas de Traefik / proxy de tu VPS para emitir el certificado SSL automático.</p>
+            <p>3. Enlace alternativo siempre activo: <code>/reservar/{data.agency.slug}</code></p>
+          </div>
+          <button type="submit" className="h-10 px-5 rounded-lg bg-[#111827] text-white text-[13px] font-semibold cursor-pointer">
+            Guardar dominio
+          </button>
+        </form>
+      ) : tab !== 'catalog' ? (
         <form onSubmit={saveSite} className="bg-white border border-[#e5e7eb] rounded-xl p-5 space-y-4 max-w-3xl">
           {tab === 'home' && (
             <>

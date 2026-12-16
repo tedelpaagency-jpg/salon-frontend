@@ -42,7 +42,9 @@ export default function PublicPortalPage() {
   });
 
   useEffect(() => {
-    const slugPath = agencySlug ? `/public/portal/${agencySlug}` : '/public/portal';
+    const slugPath = agencySlug
+      ? `/public/portal/${agencySlug}`
+      : `/public/portal?domain=${encodeURIComponent(window.location.hostname)}`;
     api(slugPath)
       .then((res) => {
         setData(res);

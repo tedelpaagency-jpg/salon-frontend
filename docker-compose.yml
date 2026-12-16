@@ -16,6 +16,7 @@ services:
 
     labels:
       - "traefik.enable=true"
+      # Para agregar dominios propios de clientes, añade: || Host(`citas.tunegocio.com`)
       - "traefik.http.routers.salon_frontend.rule=Host(`salon.tedelpa.com`)"
       - "traefik.http.routers.salon_frontend.entrypoints=websecure"
       - "traefik.http.routers.salon_frontend.tls.certresolver=letsencrypt"

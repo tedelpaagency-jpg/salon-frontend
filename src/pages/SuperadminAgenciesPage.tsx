@@ -79,7 +79,9 @@ export default function SuperadminAgenciesPage() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-[16px] font-semibold">{agency.name}</div>
-                  <div className="text-[12px] text-[#5f6672]">/{agency.slug}</div>
+                  <div className="text-[12px] text-[#5f6672]">
+                    /{agency.slug} {agency.custom_domain ? `· ${agency.custom_domain}` : ''}
+                  </div>
                 </div>
                 <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#fdf2f7] text-[#6b1d3e]">
                   {agency.active_subscription?.plan?.name || 'Sin plan'}
