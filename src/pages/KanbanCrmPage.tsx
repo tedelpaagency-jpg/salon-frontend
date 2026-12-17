@@ -1,0 +1,525 @@
+import { Calendar, Clock, GripVertical, MessageSquare, Phone, Plus, Radio, Search, Sparkles, UserCheck } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
+import { BottomSheet } from '@/components/BottomSheet';
+import { useAuth } from '@/context/AuthContext';
+import { api } from '@/lib/api';
+import { formatMoney } from '@/lib/format';
+
+const ATTENTION_COLUMNS = [
+  { id: 'pending_approval', title: 'Por Confirmar', hint: 'Reservas nuevas o pendientes' },
+  { id: 'confirmed', title: 'En Espera', hint: 'Confirmadas para hoy' },
+  { id: 'in_progress', title: 'En Atención', hint: 'Siendo atendidos ahora' },
+  { id: 'completed', title: 'Listo para Caja', hint: 'Servicio terminado' },
+];
+
+const CRM_COLUMNS = [
+  { id: 'nuevo', title: 'Nuevo Lead', hint: 'Primer contacto o registro' },
+  { id: 'contactado', title: 'Contactado', hint: 'Seguimiento por WhatsApp/tel' },
+  { id: 'agendado', title: 'Cita Agendada', hint: 'Ya tiene reserva activa' },
+  { id: 'frecuente', title: 'Frecuente / VIP', hint: 'Clientes recurrentes' },
+  { id: 'recuperar', title: 'Por Recuperar', hint: 'Sin visita reciente' },
+];
+
+export default function KanbanCrmPage() {
+  const { currentBranch, impersonating } = useAuth();
+  const [board, setBoard] = useState<'attention' | 'crm'>('attention');
+  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [appointments, setAppointments] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [search, setSearch] = useState('');
+  const [draggedId, setDraggedId] = useState<number | null>(null);
+  const [dragOverCol, setDragOverCol] = useState<string | null>(null);
+
+  const [leadModal, setLeadModal] = useState(false);
+  const [leadForm, setLeadForm] = useState({
+    first_name: '',
+    last_name: '',
+    phone: '',
+    email: '',
+    crm_stage: 'nuevo',
+    crm_notes: '',
+  });
+  const [notesModal, setNotesModal] = useState<any>(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      const [agendaRes, crmRes] = await Promise.all([
+        api<any>(`/agenda?date=${date}&view=day`),
+        api<any>('/crm/kanban'),
+      ]);
+      setAppointments(agendaRes.appointments || []);
+      setCustomers(crmRes.customers || []);
+    } catch (err: any) {
+      toast.error(err.message);
+    }
+  }, [date, currentBranch?.id, impersonating.agency_id]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    const onRealtime = () => {
+      void loadData();
+    };
+    window.addEventListener('salon:realtime', onRealtime);
+    return () => window.removeEventListener('salon:realtime', onRealtime);
+  }, [loadData]);
+
+  const moveAppointment = async (apptId: number, targetStatus: string) => {
+    const existing = appointments.find((a) => a.id === apptId);
+    if (!existing || existing.status === targetStatus) return;
+
+    setAppointments((prev) => prev.map((a) => (a.id === apptId ? { ...a, status: targetStatus } : a)));
+    try {
+      const res = await api<{ message: string }>(`/appointments/${apptId}/status`, {
+        method: 'POST',
+        body: { status: targetStatus },
+      });
+      toast.success(res.message);
+    } catch (err: any) {
+      toast.error(err.message);
+      await loadData();
+    }
+  };
+
+  const moveCustomerStage = async (customerId: number, targetStage: string, notes?: string) => {
+    const existing = customers.find((c) => c.id === customerId);
+    if (!existing) return;
+    if (existing.crm_stage === targetStage && notes === undefined) return;
+
+    setCustomers((prev) =>
+      prev.map((c) =>
+        c.id === customerId ? { ...c, crm_stage: targetStage, ...(notes !== undefined ? { crm_notes: notes } : {}) } : c
+      )
+    );
+
+    try {
+      const res = await api<{ message: string }>(`/crm/customers/${customerId}/stage`, {
+        method: 'PATCH',
+        body: {
+          crm_stage: targetStage,
+          ...(notes !== undefined ? { crm_notes: notes } : {}),
+        },
+      });
+      toast.success(res.message);
+    } catch (err: any) {
+      toast.error(err.message);
+      await loadData();
+    }
+  };
+
+  const createLead = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await api<{ message: string }>('/crm/customers', {
+        method: 'POST',
+        body: leadForm,
+      });
+      toast.success(res.message);
+      setLeadModal(false);
+      setLeadForm({ first_name: '', last_name: '', phone: '', email: '', crm_stage: 'nuevo', crm_notes: '' });
+      await loadData();
+    } catch (err: any) {
+      toast.error(err.message);
+    }
+  };
+
+  const saveCustomerNotes = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!notesModal) return;
+    await moveCustomerStage(notesModal.id, notesModal.crm_stage || 'nuevo', notesModal.crm_notes || '');
+    setNotesModal(null);
+  };
+
+  const filteredCustomers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(
+      (c) =>
+        c.full_name?.toLowerCase().includes(q) ||
+        c.phone?.toLowerCase().includes(q) ||
+        c.email?.toLowerCase().includes(q)
+    );
+  }, [customers, search]);
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-[24px] md:text-[28px] font-bold tracking-tight" style={{ color: 'var(--theme-text)' }}>
+              CRM y Proceso de Atención
+            </h1>
+            <span
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+              style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-dark)' }}
+            >
+              <Radio className="w-3 h-3 animate-pulse" /> Tiempo real
+            </span>
+          </div>
+          <p className="text-[13px]" style={{ color: 'var(--theme-text-muted)' }}>
+            Arrastra y suelta las tarjetas entre columnas para actualizar el estado al instante en todo el equipo.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex p-1 rounded-xl gap-1 border" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
+            <button
+              type="button"
+              onClick={() => setBoard('attention')}
+              className="px-3.5 py-1.5 text-[13px] font-semibold rounded-lg cursor-pointer transition-colors"
+              style={
+                board === 'attention'
+                  ? { backgroundColor: 'var(--theme-primary-dark)', color: '#ffffff' }
+                  : { color: 'var(--theme-text-muted)' }
+              }
+            >
+              Proceso de Atención
+            </button>
+            <button
+              type="button"
+              onClick={() => setBoard('crm')}
+              className="px-3.5 py-1.5 text-[13px] font-semibold rounded-lg cursor-pointer transition-colors"
+              style={
+                board === 'crm'
+                  ? { backgroundColor: 'var(--theme-primary-dark)', color: '#ffffff' }
+                  : { color: 'var(--theme-text-muted)' }
+              }
+            >
+              CRM Clientes ({customers.length})
+            </button>
+          </div>
+
+          {board === 'attention' ? (
+            <div className="relative">
+              <Calendar className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--theme-text-muted)' }} />
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="h-9 pl-8 pr-3 rounded-xl border text-[12px] font-medium tabular-nums"
+                style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setLeadModal(true)}
+              className="h-9 px-3.5 rounded-xl text-[12px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+              style={{ backgroundColor: 'var(--theme-primary-dark)' }}
+            >
+              <Plus className="w-4 h-4" /> Nuevo Lead
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* BOARD 1: LIVE ATTENTION PROCESS KANBAN */}
+      {board === 'attention' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+          {ATTENTION_COLUMNS.map((col) => {
+            const colItems = appointments.filter((a) => a.status === col.id);
+            const isOver = dragOverCol === col.id;
+            return (
+              <div
+                key={col.id}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOverCol(col.id);
+                }}
+                onDragLeave={() => setDragOverCol((prev) => (prev === col.id ? null : prev))}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragOverCol(null);
+                  if (draggedId !== null) {
+                    void moveAppointment(draggedId, col.id);
+                    setDraggedId(null);
+                  }
+                }}
+                className="rounded-2xl border p-3.5 space-y-3 min-h-[340px] transition-colors"
+                style={{
+                  backgroundColor: isOver ? 'var(--theme-primary-light)' : 'var(--theme-surface)',
+                  borderColor: isOver ? 'var(--theme-primary)' : 'var(--theme-border)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--theme-border)' }}>
+                  <div>
+                    <div className="text-[14px] font-bold" style={{ color: 'var(--theme-text)' }}>{col.title}</div>
+                    <div className="text-[11px]" style={{ color: 'var(--theme-text-muted)' }}>{col.hint}</div>
+                  </div>
+                  <span
+                    className="min-w-[24px] h-6 px-2 rounded-full text-[11px] font-bold flex items-center justify-center tabular-nums"
+                    style={{ backgroundColor: 'var(--theme-surface-soft)', color: 'var(--theme-primary-deep)' }}
+                  >
+                    {colItems.length}
+                  </span>
+                </div>
+
+                <div className="space-y-2.5">
+                  {colItems.length === 0 ? (
+                    <div className="py-10 text-center text-[12px] border border-dashed rounded-xl" style={{ borderColor: 'var(--theme-border)', color: 'var(--theme-text-muted)' }}>
+                      Arrastra una cita aquí
+                    </div>
+                  ) : (
+                    colItems.map((appt) => {
+                      const timeStr = appt.scheduled_at ? new Date(appt.scheduled_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '';
+                      return (
+                        <div
+                          key={appt.id}
+                          draggable
+                          onDragStart={() => setDraggedId(appt.id)}
+                          onDragEnd={() => {
+                            setDraggedId(null);
+                            setDragOverCol(null);
+                          }}
+                          className="rounded-xl border p-3 space-y-2 cursor-grab active:cursor-grabbing shadow-2xs transition-transform hover:-translate-y-0.5"
+                          style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <GripVertical className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--theme-text-muted)' }} />
+                              <span className="text-[13px] font-bold truncate" style={{ color: 'var(--theme-text)' }}>
+                                {appt.customer?.full_name || 'Cliente'}
+                              </span>
+                            </div>
+                            <span
+                              className="px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums shrink-0"
+                              style={{ backgroundColor: 'var(--theme-surface)', color: 'var(--theme-primary-deep)' }}
+                            >
+                              {timeStr}
+                            </span>
+                          </div>
+
+                          <div className="text-[12px] font-medium" style={{ color: 'var(--theme-primary-dark)' }}>
+                            {appt.service?.name || 'Servicio'}
+                          </div>
+
+                          <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--theme-text-muted)' }}>
+                            <span className="inline-flex items-center gap-1 truncate">
+                              <UserCheck className="w-3 h-3" /> {appt.professional?.name || 'Especialista'}
+                            </span>
+                            <span className="inline-flex items-center gap-1 tabular-nums shrink-0">
+                              <Clock className="w-3 h-3" /> {appt.service?.duration_minutes || 45}m · {formatMoney(appt.service?.price_cents || 0)}
+                            </span>
+                          </div>
+
+                          <div className="pt-1 flex items-center justify-between gap-2">
+                            <select
+                              value={appt.status}
+                              onChange={(e) => void moveAppointment(appt.id, e.target.value)}
+                              className="h-7 px-2 rounded-lg border text-[11px] font-medium flex-1 cursor-pointer"
+                              style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
+                            >
+                              {ATTENTION_COLUMNS.map((c) => (
+                                <option key={c.id} value={c.id}>{c.title}</option>
+                              ))}
+                            </select>
+
+                            {appt.status === 'completed' && (
+                              <Link
+                                to="/caja"
+                                className="h-7 px-2.5 rounded-lg text-[11px] font-semibold text-white inline-flex items-center shrink-0"
+                                style={{ backgroundColor: 'var(--theme-primary-dark)' }}
+                              >
+                                Cobrar →
+                              </Link>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* BOARD 2: CRM PIPELINE KANBAN */
+        <div className="space-y-4">
+          <div className="relative max-w-sm">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--theme-text-muted)' }} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar cliente o lead..."
+              className="w-full h-10 pl-9 pr-3 rounded-xl border text-[13px] focus:outline-none"
+              style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
+            />
+          </div>
+
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 xl:grid xl:grid-cols-5">
+            {CRM_COLUMNS.map((col) => {
+              const colCustomers = filteredCustomers.filter((c) => (c.crm_stage || 'nuevo') === col.id);
+              const isOver = dragOverCol === col.id;
+              return (
+                <div
+                  key={col.id}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOverCol(col.id);
+                  }}
+                  onDragLeave={() => setDragOverCol((prev) => (prev === col.id ? null : prev))}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragOverCol(null);
+                    if (draggedId !== null) {
+                      void moveCustomerStage(draggedId, col.id);
+                      setDraggedId(null);
+                    }
+                  }}
+                  className="w-[82vw] sm:w-[300px] xl:w-auto shrink-0 snap-start rounded-2xl border p-3.5 space-y-3 min-h-[380px] transition-colors"
+                  style={{
+                    backgroundColor: isOver ? 'var(--theme-primary-light)' : 'var(--theme-surface)',
+                    borderColor: isOver ? 'var(--theme-primary)' : 'var(--theme-border)',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--theme-border)' }}>
+                    <div>
+                      <div className="text-[14px] font-bold" style={{ color: 'var(--theme-text)' }}>{col.title}</div>
+                      <div className="text-[11px]" style={{ color: 'var(--theme-text-muted)' }}>{col.hint}</div>
+                    </div>
+                    <span
+                      className="min-w-[24px] h-6 px-2 rounded-full text-[11px] font-bold flex items-center justify-center tabular-nums"
+                      style={{ backgroundColor: 'var(--theme-surface-soft)', color: 'var(--theme-primary-deep)' }}
+                    >
+                      {colCustomers.length}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {colCustomers.length === 0 ? (
+                      <div className="py-10 text-center text-[12px] border border-dashed rounded-xl" style={{ borderColor: 'var(--theme-border)', color: 'var(--theme-text-muted)' }}>
+                        Arrastra un cliente aquí
+                      </div>
+                    ) : (
+                      colCustomers.map((c) => (
+                        <div
+                          key={c.id}
+                          draggable
+                          onDragStart={() => setDraggedId(c.id)}
+                          onDragEnd={() => {
+                            setDraggedId(null);
+                            setDragOverCol(null);
+                          }}
+                          className="rounded-xl border p-3 space-y-2 cursor-grab active:cursor-grabbing shadow-2xs transition-transform hover:-translate-y-0.5"
+                          style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <GripVertical className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--theme-text-muted)' }} />
+                              <span className="text-[13px] font-bold truncate" style={{ color: 'var(--theme-text)' }}>
+                                {c.full_name}
+                              </span>
+                            </div>
+                            <span
+                              className="px-2 py-0.5 rounded-full text-[10px] font-semibold tabular-nums shrink-0"
+                              style={{ backgroundColor: 'var(--theme-surface)', color: 'var(--theme-primary-deep)' }}
+                            >
+                              {c.appointments_count || 0} citas
+                            </span>
+                          </div>
+
+                          <div className="text-[11px] flex items-center gap-2 flex-wrap" style={{ color: 'var(--theme-text-muted)' }}>
+                            {c.phone && (
+                              <span className="inline-flex items-center gap-1">
+                                <Phone className="w-3 h-3" /> {c.phone}
+                              </span>
+                            )}
+                            <span className="inline-flex items-center gap-1 tabular-nums">
+                              <Sparkles className="w-3 h-3" /> {c.loyalty_points || 0} pts
+                            </span>
+                          </div>
+
+                          {c.crm_notes && (
+                            <p className="text-[11px] line-clamp-2 italic" style={{ color: 'var(--theme-primary-deep)' }}>
+                              “{c.crm_notes}”
+                            </p>
+                          )}
+
+                          <div className="pt-1 flex items-center gap-1.5">
+                            <select
+                              value={c.crm_stage || 'nuevo'}
+                              onChange={(e) => void moveCustomerStage(c.id, e.target.value)}
+                              className="h-7 px-2 rounded-lg border text-[11px] font-medium flex-1 cursor-pointer"
+                              style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
+                            >
+                              {CRM_COLUMNS.map((opt) => (
+                                <option key={opt.id} value={opt.id}>{opt.title}</option>
+                              ))}
+                            </select>
+
+                            <button
+                              type="button"
+                              onClick={() => setNotesModal({ ...c })}
+                              title="Editar nota CRM"
+                              className="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer"
+                              style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-dark)' }}
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* New Lead BottomSheet */}
+      <BottomSheet open={leadModal} onClose={() => setLeadModal(false)} title="Nuevo Lead en CRM">
+        <form onSubmit={createLead} className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <input type="text" required placeholder="Nombre *" value={leadForm.first_name} onChange={(e) => setLeadForm({ ...leadForm, first_name: e.target.value })} className="h-10 px-3 rounded-xl border text-[14px]" />
+            <input type="text" placeholder="Apellido" value={leadForm.last_name} onChange={(e) => setLeadForm({ ...leadForm, last_name: e.target.value })} className="h-10 px-3 rounded-xl border text-[14px]" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input type="tel" placeholder="Teléfono" value={leadForm.phone} onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })} className="h-10 px-3 rounded-xl border text-[14px]" />
+            <input type="email" placeholder="Correo" value={leadForm.email} onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })} className="h-10 px-3 rounded-xl border text-[14px]" />
+          </div>
+          <select value={leadForm.crm_stage} onChange={(e) => setLeadForm({ ...leadForm, crm_stage: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[14px]">
+            {CRM_COLUMNS.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
+          <textarea rows={3} placeholder="Notas de seguimiento..." value={leadForm.crm_notes} onChange={(e) => setLeadForm({ ...leadForm, crm_notes: e.target.value })} className="w-full p-3 rounded-xl border text-[14px]" />
+          <button type="submit" className="w-full h-11 rounded-xl text-white font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-primary-dark)' }}>
+            Guardar Lead
+          </button>
+        </form>
+      </BottomSheet>
+
+      {/* Edit CRM Notes BottomSheet */}
+      <BottomSheet open={Boolean(notesModal)} onClose={() => setNotesModal(null)} title={notesModal?.full_name || 'Seguimiento CRM'}>
+        {notesModal && (
+          <form onSubmit={saveCustomerNotes} className="space-y-3">
+            <select
+              value={notesModal.crm_stage || 'nuevo'}
+              onChange={(e) => setNotesModal({ ...notesModal, crm_stage: e.target.value })}
+              className="w-full h-10 px-3 rounded-xl border text-[14px]"
+            >
+              {CRM_COLUMNS.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+            </select>
+            <textarea
+              rows={4}
+              value={notesModal.crm_notes || ''}
+              onChange={(e) => setNotesModal({ ...notesModal, crm_notes: e.target.value })}
+              placeholder="Notas de seguimiento, preferencias o recordatorios..."
+              className="w-full p-3 rounded-xl border text-[14px]"
+            />
+            <button type="submit" className="w-full h-11 rounded-xl text-white font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-primary-dark)' }}>
+              Guardar seguimiento
+            </button>
+          </form>
+        )}
+      </BottomSheet>
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import {
   Building2,
   CalendarDays,
   Clock3,
+  Columns3,
   CreditCard,
   ExternalLink,
   Globe,
@@ -140,6 +141,7 @@ export default function SalonLayout() {
 
   const navItems = [
     { label: 'Agenda', href: '/agenda', icon: CalendarDays, show: true },
+    { label: 'CRM y Atención', href: '/crm', icon: Columns3, show: true },
     { label: 'Clientes', href: '/clientes', icon: Users, show: true },
     { label: 'Caja', href: '/caja', icon: CreditCard, show: canCashier },
     { label: 'Comisiones', href: '/comisiones', icon: Percent, show: canAdmin },

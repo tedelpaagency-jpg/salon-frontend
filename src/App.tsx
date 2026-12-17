@@ -8,6 +8,7 @@ import CommissionsPage from '@/pages/CommissionsPage';
 import ConfiguracionPage from '@/pages/ConfiguracionPage';
 import CustomersPage from '@/pages/CustomersPage';
 import InventoryPage from '@/pages/InventoryPage';
+import KanbanCrmPage from '@/pages/KanbanCrmPage';
 import LoginPage from '@/pages/LoginPage';
 import OperationsPage from '@/pages/OperationsPage';
 import PortalAdminPage from '@/pages/PortalAdminPage';
@@ -38,6 +39,7 @@ export default function App() {
             <Route element={<ProtectedRoutes />}>
               <Route path="/dashboard" element={<Navigate to="/agenda" replace />} />
               <Route path="/agenda" element={<AgendaPage />} />
+              <Route path="/crm" element={<KanbanCrmPage />} />
               <Route path="/clientes" element={<CustomersPage />} />
               <Route path="/caja" element={<PosPage />} />
               <Route path="/comisiones" element={<CommissionsPage />} />
