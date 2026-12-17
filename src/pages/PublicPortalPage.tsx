@@ -3,19 +3,20 @@ import {
   ArrowLeft,
   Calendar,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Clock,
+  Droplets,
+  HeartHandshake,
   Loader2,
   Mail,
   MapPin,
   Phone,
   Scissors,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   UserCheck,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -31,8 +32,6 @@ export default function PublicPortalPage() {
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('all');
-  const [slideIdx, setSlideIdx] = useState(0);
-  const [carouselPaused, setCarouselPaused] = useState(false);
 
   const today = new Date().toISOString().split('T')[0];
   const [form, setForm] = useState({
@@ -73,32 +72,6 @@ export default function PublicPortalPage() {
       .catch(() => setSlots([]))
       .finally(() => setLoadingSlots(false));
   }, [data?.agency?.slug, form.branch_id, form.service_id, form.professional_id, form.date]);
-
-  const slides = useMemo(() => {
-    if (!data) return [];
-    const baseHero = {
-      image: data.site?.hero_image_url || '/images/demo/hero-salon.jpg',
-      tag: 'Nuestro Estudio',
-      title: data.agency.name,
-    };
-    const svcSlides = (data.categories || [])
-      .flatMap((c: any) => c.services || [])
-      .slice(0, 4)
-      .map((s: any) => ({
-        image: s.image_url || '/images/demo/service-hair.jpg',
-        tag: formatMoney(s.price_cents),
-        title: s.name,
-      }));
-    return [baseHero, ...svcSlides];
-  }, [data]);
-
-  useEffect(() => {
-    if (slides.length <= 1 || carouselPaused) return;
-    const id = setInterval(() => {
-      setSlideIdx((prev) => (prev + 1) % slides.length);
-    }, 5000);
-    return () => clearInterval(id);
-  }, [slides.length, carouselPaused]);
 
   if (!data) {
     return <div className="min-h-dvh flex items-center justify-center text-[14px] text-[#5f6672]">Cargando portal...</div>;
@@ -141,41 +114,70 @@ export default function PublicPortalPage() {
     }
   };
 
-  const currentSlide = slides[slideIdx] || slides[0];
+  const trustBadges = [
+    { icon: Droplets, label: 'Fórmulas suaves' },
+    { icon: Clock, label: 'Reserva 24/7' },
+    { icon: Scissors, label: 'Estilistas pro' },
+    { icon: ShieldCheck, label: 'Higiene total' },
+    { icon: HeartHandshake, label: 'Atención VIP' },
+  ];
+
+  const showcaseTiles = [
+    {
+      title: categories[0]?.name || 'Cabello',
+      image: '/images/demo/service-hair.jpg',
+      highlight: false,
+      catId: categories[0]?.id ? String(categories[0].id) : 'all',
+    },
+    {
+      title: categories[1]?.name || 'Barbería',
+      image: '/images/demo/service-barber.jpg',
+      highlight: true,
+      catId: categories[1]?.id ? String(categories[1].id) : 'all',
+    },
+    {
+      title: categories[2]?.name || 'Uñas & Spa',
+      image: '/images/demo/service-spa.webp',
+      highlight: false,
+      catId: categories[2]?.id ? String(categories[2].id) : 'all',
+    },
+    {
+      title: 'Tienda & Cuidado',
+      image: '/images/demo/product-care.jpg',
+      highlight: false,
+      href: '#productos',
+    },
+  ];
 
   return (
-    <div className="min-h-dvh bg-[#fbf7f8] text-[#111827] flex flex-col scroll-smooth">
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#e5e7eb]">
+    <div className="min-h-dvh bg-white text-[#111827] flex flex-col scroll-smooth">
+      {/* Minimal Editorial Top Header (Centered Brand) */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#f2f2f2]">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
-          <a href="#inicio" className="flex items-center gap-2.5 shrink-0">
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-semibold"
-              style={{ backgroundColor: brandColor }}
-            >
-              {agency.name.slice(0, 2).toUpperCase()}
-            </div>
-            <span className="text-[15px] font-bold tracking-tight">{agency.name}</span>
-          </a>
-
-          <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium text-[#5f6672]">
-            <a href="#inicio" className="hover:text-[#111827] transition-colors">Inicio</a>
-            {site?.show_services !== false && <a href="#servicios" className="hover:text-[#111827] transition-colors">Servicios</a>}
-            {site?.show_products !== false && products.length > 0 && <a href="#productos" className="hover:text-[#111827] transition-colors">Productos</a>}
-            <a href="#conocenos" className="hover:text-[#111827] transition-colors">Conócenos</a>
-            <a href="#contactanos" className="hover:text-[#111827] transition-colors">Contáctanos</a>
+          <nav className="hidden md:flex items-center gap-5 text-[12px] font-medium text-[#5f6672]">
+            <a href="#inicio" className="hover:text-[#111827]">Inicio</a>
+            {site?.show_services !== false && <a href="#servicios" className="hover:text-[#111827]">Servicios</a>}
+            {site?.show_products !== false && products.length > 0 && <a href="#productos" className="hover:text-[#111827]">Productos</a>}
+            <a href="#conocenos" className="hover:text-[#111827]">Conócenos</a>
+            <a href="#contactanos" className="hover:text-[#111827]">Contáctanos</a>
           </nav>
+
+          <a href="#inicio" className="text-[20px] font-bold tracking-tight lowercase flex items-baseline">
+            <span>{agency.name}</span>
+            <span style={{ color: brandColor }}>.</span>
+          </a>
 
           <div className="flex items-center gap-2">
             <a
               href="#booking-card"
-              className="md:hidden text-[12px] font-semibold px-3 py-1.5 rounded-lg text-white"
+              className="md:hidden text-[12px] font-semibold px-3 py-1.5 rounded-md text-white"
               style={{ backgroundColor: brandColor }}
             >
               Reservar
             </a>
             <Link
               to="/login"
-              className="text-[12px] font-medium px-3 py-1.5 rounded-lg border border-[#e5e7eb] bg-white text-[#111827] hover:bg-[#f3f4f6] transition-colors"
+              className="text-[12px] font-medium px-3 py-1.5 rounded-md border border-[#e5e7eb] text-[#111827] hover:bg-[#f9fafb]"
             >
               Acceso Staff
             </Link>
@@ -183,518 +185,446 @@ export default function PublicPortalPage() {
         </div>
       </header>
 
-      {/* HERO BANNER + CARRUSEL (Left) + BOOKING FORM (Right) */}
-      <section id="inicio" className="max-w-6xl w-full mx-auto px-4 py-8 md:py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-7 space-y-5 lg:pt-2">
-            <motion.span
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={springPresets.snappy}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold"
-              style={{ backgroundColor: '#fdf2f7', color: brandColor }}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              {site?.hero_badge || `Reserva en línea · ${agency.name}`}
-            </motion.span>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...springPresets.smooth, delay: 0.05 }}
-              className="text-[32px] md:text-[42px] font-bold tracking-tight leading-[1.12]"
-            >
-              {site?.hero_title || 'Tu estilo, en manos de especialistas'}
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...springPresets.smooth, delay: 0.1 }}
-              className="text-[15px] md:text-[17px] text-[#5f6672] leading-relaxed max-w-xl"
-            >
-              {site?.hero_subtitle || 'Elige tu servicio, especialista y horario disponible en tiempo real.'}
-            </motion.p>
-
-            {branches.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {branches.map((b: any) => (
-                  <div key={b.id} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#e5e7eb] text-[12px]">
-                    <MapPin className="w-3.5 h-3.5" style={{ color: brandColor }} />
-                    <span className="font-medium">{b.name}</span>
-                    {b.open_time && <span className="text-[#5f6672] tabular-nums">· {b.open_time}–{b.close_time}</span>}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Animated Hero Carousel */}
-            {currentSlide && (
-              <div
-                onMouseEnter={() => setCarouselPaused(true)}
-                onMouseLeave={() => setCarouselPaused(false)}
-                className="relative rounded-2xl overflow-hidden border border-[#e5e7eb] bg-white aspect-[16/9]"
-              >
-                <AnimatePresence mode="wait">
-                  <motion.img
-                    key={slideIdx}
-                    src={currentSlide.image}
-                    alt={currentSlide.title}
-                    initial={{ opacity: 0, scale: 1.03 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.35 }}
-                    className="w-full h-full object-cover"
-                    decoding="async"
-                  />
-                </AnimatePresence>
-
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/25 to-transparent p-4 flex items-end justify-between gap-3">
-                  <div className="text-white">
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm">
-                      {currentSlide.tag}
-                    </span>
-                    <div className="text-[15px] font-semibold mt-1">{currentSlide.title}</div>
-                  </div>
-
-                  {slides.length > 1 && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        aria-label="Anterior"
-                        onClick={() => setSlideIdx((p) => (p - 1 + slides.length) % slides.length)}
-                        className="w-8 h-8 rounded-full bg-white/90 text-[#111827] flex items-center justify-center hover:bg-white cursor-pointer"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Siguiente"
-                        onClick={() => setSlideIdx((p) => (p + 1) % slides.length)}
-                        className="w-8 h-8 rounded-full bg-white/90 text-[#111827] flex items-center justify-center hover:bg-white cursor-pointer"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {slides.length > 1 && (
-                  <div className="absolute top-3 right-3 flex gap-1.5">
-                    {slides.map((_, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        aria-label={`Ir a imagen ${idx + 1}`}
-                        onClick={() => setSlideIdx(idx)}
-                        className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                          idx === slideIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/55'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+      {/* HERO BANNER WITH FLOATING BOOKING FORM ON THE RIGHT */}
+      <section id="inicio" className="relative bg-[#f6f6f7] overflow-hidden">
+        <div className="max-w-6xl mx-auto relative min-h-[520px] md:min-h-[580px] flex flex-col md:block">
+          {/* Full-bleed Hero Image */}
+          <div className="h-[260px] md:h-full md:absolute md:inset-y-0 md:left-0 md:w-[68%] overflow-hidden">
+            <img
+              src={site?.hero_image_url || '/images/demo/hero-salon.jpg'}
+              alt={agency.name}
+              className="w-full h-full object-cover"
+              decoding="async"
+            />
           </div>
 
-          {/* Right: Formulario de Reserva UX */}
-          <div id="booking-card" className="lg:col-span-5 bg-white border border-[#e5e7eb] rounded-2xl overflow-hidden lg:sticky lg:top-20">
-            <div className="px-5 py-3.5 border-b border-[#f2f2f2] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {step > 1 && step < 5 && (
-                  <motion.button
-                    whileTap={{ scale: 0.92 }}
-                    onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3 | 4)}
-                    className="w-8 h-8 -ml-1.5 rounded-lg flex items-center justify-center hover:bg-[#f3f4f6] cursor-pointer"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </motion.button>
-                )}
-                <div>
-                  <div className="text-[14px] font-semibold">Reserva tu cita</div>
-                  <div className="text-[11px] text-[#5f6672]">{step < 5 ? `Paso ${step} de 4` : 'Solicitud enviada'}</div>
-                </div>
+          {/* Overlapping White Floating Booking Card on the Right */}
+          <div className="relative z-10 px-4 py-6 md:py-12 md:flex md:justify-end">
+            <div
+              id="booking-card"
+              className="w-full md:w-[430px] bg-white border border-[#e5e7eb] shadow-xl rounded-xl overflow-hidden"
+            >
+              {/* Top accent bar */}
+              <div className="h-1 bg-[#f8dbe8]">
+                <motion.div
+                  className="h-full"
+                  style={{ backgroundColor: brandColor }}
+                  initial={false}
+                  animate={{ width: `${progressPct}%` }}
+                  transition={springPresets.smooth}
+                />
               </div>
-            </div>
 
-            <div className="h-1 bg-[#f8dbe8]">
-              <motion.div
-                className="h-full"
-                style={{ backgroundColor: brandColor }}
-                initial={false}
-                animate={{ width: `${progressPct}%` }}
-                transition={springPresets.smooth}
-              />
-            </div>
-
-            <div className="p-5">
-              {branches.length > 1 && step < 5 && (
-                <div className="mb-3">
-                  <label className="block text-[11px] font-medium text-[#5f6672] mb-1.5">Sucursal</label>
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                    {branches.map((b: any) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => setForm((p) => ({ ...p, branch_id: b.id }))}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap border cursor-pointer transition-colors ${
-                          form.branch_id === b.id
-                            ? 'bg-[#fdf2f7] border-[#b8336a] text-[#6b1d3e]'
-                            : 'bg-[#f9fafb] border-[#e5e7eb] text-[#5f6672]'
-                        }`}
-                      >
-                        {b.name}
-                      </button>
-                    ))}
+              <div className="px-6 pt-5 pb-3 border-b border-[#f2f2f2] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  {step > 1 && step < 5 && (
+                    <motion.button
+                      whileTap={{ scale: 0.92 }}
+                      onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3 | 4)}
+                      className="w-8 h-8 -ml-2 rounded-lg flex items-center justify-center hover:bg-[#f3f4f6] cursor-pointer"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </motion.button>
+                  )}
+                  <div>
+                    <h1 className="text-[18px] font-bold tracking-tight text-[#111827]">Agenda tu cita</h1>
+                    <p className="text-[11px] text-[#5f6672]">
+                      {step < 5 ? `Paso ${step} de 4 · Reserva inmediata` : 'Solicitud registrada'}
+                    </p>
                   </div>
                 </div>
-              )}
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#fdf2f7]" style={{ color: brandColor }}>
+                  24/7
+                </span>
+              </div>
 
-              <AnimatePresence mode="wait">
-                {step === 1 && (
-                  <motion.div key="s1" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={springPresets.snappy} className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
-                    {categories.map((cat: any) => (
-                      <div key={cat.id} className="space-y-1.5">
-                        <div className="text-[11px] font-semibold text-[#5f6672]">{cat.name}</div>
-                        {cat.services.map((svc: any) => (
-                          <motion.button
-                            key={svc.id}
-                            type="button"
-                            whileTap={{ scale: 0.98 }}
-                            onClick={() => handleSelectService(svc)}
-                            className="w-full text-left border border-[#e5e7eb] hover:border-[#b8336a]/60 rounded-xl p-3 flex items-center justify-between gap-2 cursor-pointer transition-colors"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <img
-                                src={svc.image_url || '/images/demo/service-hair.jpg'}
-                                alt={svc.name}
-                                className="w-10 h-10 rounded-lg object-cover shrink-0 border border-[#e5e7eb]"
-                                loading="lazy"
-                              />
-                              <div className="min-w-0">
-                                <div className="text-[13px] font-semibold truncate">{svc.name}</div>
-                                <div className="text-[11px] text-[#5f6672] tabular-nums">{svc.duration_minutes} min</div>
+              <div className="p-6">
+                {branches.length > 1 && step < 5 && (
+                  <div className="mb-3">
+                    <label className="block text-[11px] font-medium text-[#5f6672] mb-1">Sucursal</label>
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                      {branches.map((b: any) => (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => setForm((p) => ({ ...p, branch_id: b.id }))}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap border cursor-pointer ${
+                            form.branch_id === b.id
+                              ? 'bg-[#fdf2f7] border-[#b8336a] text-[#6b1d3e]'
+                              : 'bg-[#f9fafb] border-[#e5e7eb] text-[#5f6672]'
+                          }`}
+                        >
+                          {b.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <AnimatePresence mode="wait">
+                  {step === 1 && (
+                    <motion.div key="s1" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={springPresets.snappy} className="space-y-3 max-h-[330px] overflow-y-auto pr-1">
+                      {categories.map((cat: any) => (
+                        <div key={cat.id} className="space-y-1.5">
+                          <div className="text-[11px] font-semibold text-[#5f6672]">{cat.name}</div>
+                          {cat.services.map((svc: any) => (
+                            <motion.button
+                              key={svc.id}
+                              type="button"
+                              whileTap={{ scale: 0.98 }}
+                              onClick={() => handleSelectService(svc)}
+                              className="w-full text-left border border-[#e5e7eb] hover:border-[#b8336a] rounded-lg p-2.5 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <img
+                                  src={svc.image_url || '/images/demo/service-hair.jpg'}
+                                  alt={svc.name}
+                                  className="w-9 h-9 rounded-md object-cover shrink-0 border border-[#e5e7eb]"
+                                />
+                                <div className="min-w-0">
+                                  <div className="text-[13px] font-semibold truncate">{svc.name}</div>
+                                  <div className="text-[11px] text-[#5f6672] tabular-nums">{svc.duration_minutes} min</div>
+                                </div>
                               </div>
-                            </div>
-                            <span className="text-[13px] font-semibold tabular-nums shrink-0">{formatMoney(svc.price_cents)}</span>
-                          </motion.button>
-                        ))}
-                      </div>
-                    ))}
-                  </motion.div>
-                )}
-
-                {step === 2 && selectedService && (
-                  <motion.div key="s2" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={springPresets.snappy} className="space-y-2.5">
-                    <div className="text-[12px] font-medium text-[#6b1d3e] bg-[#fdf2f7] px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1.5">
-                      <Scissors className="w-3.5 h-3.5" />
-                      {selectedService.name} · {formatMoney(selectedService.price_cents)}
-                    </div>
-                    {selectedService.professionals.map((prof: any) => (
-                      <motion.button
-                        key={prof.id}
-                        type="button"
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => {
-                          setSelectedProf(prof);
-                          setForm((p) => ({ ...p, professional_id: prof.id, time: '' }));
-                          setStep(3);
-                        }}
-                        className="w-full text-left border border-[#e5e7eb] hover:border-[#b8336a]/60 rounded-xl p-3 flex items-center justify-between cursor-pointer"
-                      >
-                        <div>
-                          <div className="text-[13px] font-semibold">{prof.name}</div>
-                          <div className="text-[11px] text-[#5f6672]">{prof.specialty || 'Especialista'}</div>
+                              <span className="text-[13px] font-semibold tabular-nums shrink-0">{formatMoney(svc.price_cents)}</span>
+                            </motion.button>
+                          ))}
                         </div>
-                        <UserCheck className="w-4 h-4 text-[#b8336a]" />
+                      ))}
+                    </motion.div>
+                  )}
+
+                  {step === 2 && selectedService && (
+                    <motion.div key="s2" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={springPresets.snappy} className="space-y-2.5">
+                      <div className="text-[12px] font-medium text-[#6b1d3e] bg-[#fdf2f7] px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1.5">
+                        <Scissors className="w-3.5 h-3.5" />
+                        {selectedService.name} · {formatMoney(selectedService.price_cents)}
+                      </div>
+                      {selectedService.professionals.map((prof: any) => (
+                        <motion.button
+                          key={prof.id}
+                          type="button"
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => {
+                            setSelectedProf(prof);
+                            setForm((p) => ({ ...p, professional_id: prof.id, time: '' }));
+                            setStep(3);
+                          }}
+                          className="w-full text-left border border-[#e5e7eb] hover:border-[#b8336a] rounded-lg p-3 flex items-center justify-between cursor-pointer"
+                        >
+                          <div>
+                            <div className="text-[13px] font-semibold">{prof.name}</div>
+                            <div className="text-[11px] text-[#5f6672]">{prof.specialty || 'Especialista'}</div>
+                          </div>
+                          <UserCheck className="w-4 h-4 text-[#b8336a]" />
+                        </motion.button>
+                      ))}
+                    </motion.div>
+                  )}
+
+                  {step === 3 && selectedService && selectedProf && (
+                    <motion.div key="s3" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={springPresets.snappy} className="space-y-3">
+                      <div>
+                        <label htmlFor="booking-date" className="block text-[11px] font-medium text-[#5f6672] mb-1">Fecha</label>
+                        <div className="relative">
+                          <Calendar className="w-4 h-4 text-[#5f6672] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            id="booking-date"
+                            type="date"
+                            min={today}
+                            value={form.date}
+                            onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))}
+                            className="w-full h-10 pl-9 pr-3 rounded-lg border border-[#d1d5db] text-[13px] tabular-nums"
+                          />
+                        </div>
+                      </div>
+                      {loadingSlots ? (
+                        <div className="text-[12px] text-[#5f6672] py-4 text-center">Consultando horarios...</div>
+                      ) : slots.length === 0 ? (
+                        <div className="text-[12px] text-[#5f6672] py-4 text-center">Sin horarios libres este día.</div>
+                      ) : (
+                        <div className="grid grid-cols-3 gap-2 max-h-[210px] overflow-y-auto">
+                          {slots.map((slot) => (
+                            <motion.button
+                              key={slot}
+                              type="button"
+                              whileTap={{ scale: 0.95 }}
+                              onClick={() => {
+                                setForm((p) => ({ ...p, time: slot }));
+                                setStep(4);
+                              }}
+                              className="h-9 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] hover:bg-[#fdf2f7] hover:border-[#b8336a] text-[12px] font-semibold tabular-nums cursor-pointer"
+                            >
+                              {slot}
+                            </motion.button>
+                          ))}
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+
+                  {step === 4 && selectedService && selectedProf && (
+                    <motion.form key="s4" onSubmit={handleSubmit} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={springPresets.snappy} className="space-y-2.5">
+                      <div className="bg-[#fdf2f7] rounded-lg p-2.5 text-[12px] text-[#6b1d3e] tabular-nums">
+                        <strong>{selectedService.name}</strong> · {form.date} {form.time} con {selectedProf.name}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label htmlFor="f-name" className="block text-[11px] font-medium text-[#5f6672] mb-1">Nombre *</label>
+                          <input id="f-name" type="text" required value={form.first_name} onChange={(e) => setForm((p) => ({ ...p, first_name: e.target.value }))} className="w-full h-9 px-3 rounded-lg border border-[#d1d5db] text-[13px]" />
+                        </div>
+                        <div>
+                          <label htmlFor="l-name" className="block text-[11px] font-medium text-[#5f6672] mb-1">Apellido *</label>
+                          <input id="l-name" type="text" required value={form.last_name} onChange={(e) => setForm((p) => ({ ...p, last_name: e.target.value }))} className="w-full h-9 px-3 rounded-lg border border-[#d1d5db] text-[13px]" />
+                        </div>
+                      </div>
+                      <div>
+                        <label htmlFor="f-phone" className="block text-[11px] font-medium text-[#5f6672] mb-1">Teléfono *</label>
+                        <input id="f-phone" type="tel" required value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} className="w-full h-9 px-3 rounded-lg border border-[#d1d5db] text-[13px]" />
+                      </div>
+                      <div>
+                        <label htmlFor="f-email" className="block text-[11px] font-medium text-[#5f6672] mb-1">Correo electrónico *</label>
+                        <input id="f-email" type="email" required value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} className="w-full h-9 px-3 rounded-lg border border-[#d1d5db] text-[13px]" />
+                      </div>
+                      <motion.button
+                        whileTap={{ scale: 0.97 }}
+                        type="submit"
+                        disabled={submitting}
+                        style={{ backgroundColor: brandColor }}
+                        className="w-full h-10 rounded-lg text-white font-semibold text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                        {submitting ? 'Enviando...' : 'SOLICITAR CITA'}
                       </motion.button>
-                    ))}
-                  </motion.div>
-                )}
+                    </motion.form>
+                  )}
 
-                {step === 3 && selectedService && selectedProf && (
-                  <motion.div key="s3" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={springPresets.snappy} className="space-y-3">
-                    <div>
-                      <label htmlFor="booking-date" className="block text-[12px] font-medium text-[#5f6672] mb-1">
-                        Fecha de la cita
-                      </label>
-                      <div className="relative">
-                        <Calendar className="w-4 h-4 text-[#5f6672] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          id="booking-date"
-                          type="date"
-                          min={today}
-                          value={form.date}
-                          onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))}
-                          className="w-full h-10 pl-9 pr-3 rounded-lg border border-[#d1d5db] text-[13px] tabular-nums focus:outline-none focus:border-[#b8336a] focus:ring-2 focus:ring-[#b8336a]/15"
-                        />
+                  {step === 5 && (
+                    <motion.div key="s5" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-4 space-y-3">
+                      <div className="w-10 h-10 rounded-full bg-[#dcfce7] text-[#14532d] flex items-center justify-center mx-auto">
+                        <Check className="w-5 h-5" />
                       </div>
-                    </div>
-                    {loadingSlots ? (
-                      <div className="text-[12px] text-[#5f6672] py-4 text-center">Consultando horarios...</div>
-                    ) : slots.length === 0 ? (
-                      <div className="text-[12px] text-[#5f6672] py-4 text-center">Sin horarios libres este día.</div>
-                    ) : (
-                      <div className="grid grid-cols-3 gap-2 max-h-[220px] overflow-y-auto">
-                        {slots.map((slot) => (
-                          <motion.button
-                            key={slot}
-                            type="button"
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => {
-                              setForm((p) => ({ ...p, time: slot }));
-                              setStep(4);
-                            }}
-                            className="h-9 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] hover:bg-[#fdf2f7] hover:border-[#b8336a] text-[12px] font-semibold tabular-nums cursor-pointer"
-                          >
-                            {slot}
-                          </motion.button>
-                        ))}
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-
-                {step === 4 && selectedService && selectedProf && (
-                  <motion.form key="s4" onSubmit={handleSubmit} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={springPresets.snappy} className="space-y-3">
-                    <div className="bg-[#fdf2f7] rounded-lg p-2.5 text-[12px] text-[#6b1d3e] tabular-nums">
-                      <strong>{selectedService.name}</strong> · {form.date} {form.time} con {selectedProf.name}
-                    </div>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <label htmlFor="f-name" className="block text-[11px] font-medium text-[#5f6672] mb-1">Nombre *</label>
-                        <input id="f-name" type="text" required value={form.first_name} onChange={(e) => setForm((p) => ({ ...p, first_name: e.target.value }))} className="w-full h-10 px-3 rounded-lg border border-[#d1d5db] text-[13px] focus:outline-none focus:border-[#b8336a] focus:ring-2 focus:ring-[#b8336a]/15" />
-                      </div>
-                      <div>
-                        <label htmlFor="l-name" className="block text-[11px] font-medium text-[#5f6672] mb-1">Apellido *</label>
-                        <input id="l-name" type="text" required value={form.last_name} onChange={(e) => setForm((p) => ({ ...p, last_name: e.target.value }))} className="w-full h-10 px-3 rounded-lg border border-[#d1d5db] text-[13px] focus:outline-none focus:border-[#b8336a] focus:ring-2 focus:ring-[#b8336a]/15" />
-                      </div>
-                    </div>
-                    <div>
-                      <label htmlFor="f-phone" className="block text-[11px] font-medium text-[#5f6672] mb-1">Teléfono *</label>
-                      <input id="f-phone" type="tel" required value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} className="w-full h-10 px-3 rounded-lg border border-[#d1d5db] text-[13px] focus:outline-none focus:border-[#b8336a] focus:ring-2 focus:ring-[#b8336a]/15" />
-                    </div>
-                    <div>
-                      <label htmlFor="f-email" className="block text-[11px] font-medium text-[#5f6672] mb-1">Correo electrónico *</label>
-                      <input id="f-email" type="email" required value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} className="w-full h-10 px-3 rounded-lg border border-[#d1d5db] text-[13px] focus:outline-none focus:border-[#b8336a] focus:ring-2 focus:ring-[#b8336a]/15" />
-                    </div>
-                    <motion.button
-                      whileTap={{ scale: 0.97 }}
-                      type="submit"
-                      disabled={submitting}
-                      className="w-full h-11 rounded-xl bg-[#111827] text-white font-semibold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                    >
-                      {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                      {submitting ? 'Enviando solicitud...' : 'Solicitar cita'}
-                    </motion.button>
-                  </motion.form>
-                )}
-
-                {step === 5 && (
-                  <motion.div key="s5" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-4 space-y-3">
-                    <div className="w-10 h-10 rounded-full bg-[#dcfce7] text-[#14532d] flex items-center justify-center mx-auto">
-                      <Check className="w-5 h-5" />
-                    </div>
-                    <div className="text-[15px] font-bold">Solicitud enviada</div>
-                    <p className="text-[12px] text-[#5f6672]">Horario apartado por {agency.booking_hold_minutes} min. Recibirás correo al confirmar.</p>
-                    <button onClick={() => setStep(1)} className="text-[12px] font-semibold text-[#b8336a] cursor-pointer">
-                      Agendar otra cita
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                      <div className="text-[15px] font-bold">Solicitud enviada</div>
+                      <p className="text-[12px] text-[#5f6672]">Horario apartado por {agency.booking_hold_minutes} min. Recibirás correo al confirmar.</p>
+                      <button onClick={() => setStep(1)} className="text-[12px] font-semibold cursor-pointer" style={{ color: brandColor }}>
+                        Agendar otra cita
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SERVICIOS EN CUADRÍCULA DE 2 COLUMNAS CON ANIMACIÓN */}
-      {site?.show_services !== false && (
-        <section id="servicios" className="bg-white border-y border-[#e5e7eb] py-12">
-          <div className="max-w-6xl mx-auto px-4 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <h2 className="text-[24px] font-bold tracking-tight">Nuestros Servicios</h2>
-                <p className="text-[14px] text-[#5f6672]">Selecciona cualquier tratamiento para iniciar tu reserva.</p>
-              </div>
+      {/* CENTERED EDITORIAL STATEMENT + 5-ICON TRUST STRIP */}
+      <section className="max-w-4xl mx-auto px-4 py-14 text-center space-y-6">
+        <div className="space-y-2">
+          <h2 className="text-[26px] md:text-[32px] font-bold tracking-tight text-[#111827]">
+            {site?.hero_title || 'Permítete lucir increíble'}
+          </h2>
+          <p className="text-[14px] text-[#5f6672] max-w-xl mx-auto leading-relaxed">
+            {site?.hero_subtitle || 'En nuestro estudio cuidamos cada detalle de tu imagen con especialistas certificados y productos de primera línea.'}
+          </p>
+        </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                <button
-                  onClick={() => setActiveCategory('all')}
-                  className={`relative px-3 py-1.5 rounded-full text-[12px] font-medium cursor-pointer whitespace-nowrap z-10 ${
-                    activeCategory === 'all' ? 'text-white' : 'text-[#5f6672] bg-[#f3f4f6]'
-                  }`}
-                >
-                  {activeCategory === 'all' && (
-                    <motion.div layoutId="portal-cat-pill" transition={springPresets.snappy} className="absolute inset-0 bg-[#111827] rounded-full -z-10" />
-                  )}
-                  Todos
-                </button>
-                {categories.map((cat: any) => {
-                  const active = activeCategory === String(cat.id);
-                  return (
-                    <button
-                      key={cat.id}
-                      onClick={() => setActiveCategory(String(cat.id))}
-                      className={`relative px-3 py-1.5 rounded-full text-[12px] font-medium cursor-pointer whitespace-nowrap z-10 ${
-                        active ? 'text-white' : 'text-[#5f6672] bg-[#f3f4f6]'
-                      }`}
-                    >
-                      {active && (
-                        <motion.div layoutId="portal-cat-pill" transition={springPresets.snappy} className="absolute inset-0 bg-[#111827] rounded-full -z-10" />
-                      )}
-                      {cat.name}
-                    </button>
-                  );
-                })}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
+          {trustBadges.map((b, i) => {
+            const Icon = b.icon;
+            return (
+              <div key={i} className="border border-[#f2f2f2] bg-[#fafafa] rounded-lg py-4 px-2 flex flex-col items-center gap-2">
+                <Icon className="w-5 h-5" style={{ color: brandColor }} />
+                <span className="text-[11px] font-medium text-[#5f6672]">{b.label}</span>
               </div>
-            </div>
+            );
+          })}
+        </div>
+      </section>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {filteredServices.map((svc: any, index: number) => (
-                <motion.div
-                  key={svc.id}
-                  layout
-                  initial={{ opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-40px' }}
-                  transition={{ ...springPresets.smooth, delay: Math.min(index * 0.04, 0.25) }}
-                  whileHover={{ y: -2 }}
-                  className="border border-[#e5e7eb] rounded-2xl overflow-hidden flex flex-col sm:flex-row bg-[#f9fafb]/50"
+      {/* 4-COLUMN EDGE-TO-EDGE SHOWCASE STRIP */}
+      <section className="grid grid-cols-2 lg:grid-cols-4">
+        {showcaseTiles.map((tile, i) => (
+          <div key={i} className="relative aspect-square overflow-hidden group">
+            <img
+              src={tile.image}
+              alt={tile.title}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              loading="lazy"
+            />
+            <div
+              className={`absolute inset-0 flex flex-col items-center justify-center p-4 text-center transition-colors ${
+                tile.highlight ? 'bg-[#b8336a]/75 text-white' : 'bg-black/35 group-hover:bg-black/45 text-white'
+              }`}
+            >
+              <h3 className="text-[18px] font-bold tracking-tight">{tile.title}</h3>
+              {tile.href ? (
+                <a href={tile.href} className="mt-3 px-4 py-1.5 rounded-md bg-white text-[#111827] text-[11px] font-semibold uppercase tracking-wider">
+                  Ver catálogo
+                </a>
+              ) : (
+                <a
+                  href="#servicios"
+                  onClick={() => setActiveCategory(tile.catId || 'all')}
+                  className="mt-3 px-4 py-1.5 rounded-md bg-white text-[#111827] text-[11px] font-semibold uppercase tracking-wider"
                 >
-                  <div className="sm:w-44 aspect-[16/10] sm:aspect-auto bg-white overflow-hidden shrink-0 border-b sm:border-b-0 sm:border-r border-[#e5e7eb]">
-                    <img
-                      src={svc.image_url || '/images/demo/service-hair.jpg'}
-                      alt={svc.name}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className="p-4 flex flex-col justify-between gap-3 flex-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-[11px] font-medium text-[#5f6672]">{svc.categoryName}</span>
-                        <h3 className="text-[15px] font-semibold mt-0.5">{svc.name}</h3>
-                        <div className="text-[12px] text-[#5f6672] flex items-center gap-1 mt-1 tabular-nums">
-                          <Clock className="w-3.5 h-3.5" />
-                          {svc.duration_minutes} min
-                        </div>
-                      </div>
-                      <span className="text-[15px] font-bold tabular-nums shrink-0">{formatMoney(svc.price_cents)}</span>
-                    </div>
-                    <motion.button
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() => handleSelectService(svc, true)}
-                      className="w-full h-9 rounded-lg border border-[#e5e7eb] bg-white hover:border-[#b8336a] hover:text-[#6b1d3e] text-[12px] font-semibold cursor-pointer transition-colors"
-                    >
-                      Reservar este servicio
-                    </motion.button>
-                  </div>
-                </motion.div>
-              ))}
+                  Explorar
+                </a>
+              )}
             </div>
           </div>
-        </section>
-      )}
+        ))}
+      </section>
 
-      {/* PRODUCTOS */}
-      {site?.show_products !== false && products.length > 0 && (
-        <section id="productos" className="max-w-6xl w-full mx-auto px-4 py-12 space-y-6">
-          <div>
-            <h2 className="text-[24px] font-bold tracking-tight">Productos en Tienda</h2>
-            <p className="text-[14px] text-[#5f6672]">Disponibles en recepción y durante tu cita.</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {products.map((p: any, i: number) => (
-              <motion.div
-                key={p.id}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ ...springPresets.smooth, delay: Math.min(i * 0.04, 0.2) }}
-                whileHover={{ y: -2 }}
-                className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden flex flex-col"
-              >
-                <div className="aspect-[16/10] bg-[#f9fafb] border-b border-[#e5e7eb] overflow-hidden">
-                  <img
-                    src={p.image_url || '/images/demo/product-care.jpg'}
-                    alt={p.name}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="p-4 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <ShoppingBag className="w-4 h-4 text-[#b8336a] shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-[14px] font-semibold truncate">{p.name}</div>
-                      <div className="text-[11px] text-[#5f6672]">{p.sku || 'Disponible en sucursal'}</div>
-                    </div>
-                  </div>
-                  <span className="text-[14px] font-bold tabular-nums shrink-0">{formatMoney(p.price_cents)}</span>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section id="conocenos" className="bg-white border-y border-[#e5e7eb] py-12">
-        <div className="max-w-6xl mx-auto px-4 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          <div className="md:col-span-6 space-y-3">
-            <h2 className="text-[24px] font-bold tracking-tight">{site?.about_title || 'Conócenos'}</h2>
+      {/* SPLIT BLUSH FEATURE SECTION (CONÓCENOS) */}
+      <section id="conocenos" className="bg-[#fdf2f7]/65 py-14">
+        <div className="max-w-6xl mx-auto px-4 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+          <div className="md:col-span-6 space-y-4">
+            <h2 className="text-[26px] md:text-[32px] font-bold tracking-tight leading-tight">
+              {site?.about_title || 'Conócenos'}
+            </h2>
             <p className="text-[14px] text-[#5f6672] leading-relaxed">{site?.about_content}</p>
             {(site?.about_highlights || []).length > 0 && (
-              <ul className="space-y-1.5 pt-2">
+              <ul className="space-y-1.5">
                 {site.about_highlights.map((h: string, i: number) => (
-                  <li key={i} className="flex items-center gap-2 text-[13px]">
+                  <li key={i} className="flex items-center gap-2 text-[13px] text-[#111827]">
                     <Check className="w-4 h-4 shrink-0" style={{ color: brandColor }} />
                     {h}
                   </li>
                 ))}
               </ul>
             )}
+            <a
+              href="#booking-card"
+              style={{ backgroundColor: brandColor }}
+              className="inline-flex items-center gap-2 px-5 h-10 rounded-md text-white text-[12px] font-semibold uppercase tracking-wider"
+            >
+              <Sparkles className="w-3.5 h-3.5" /> Reservar ahora
+            </a>
           </div>
-          <div className="md:col-span-6 space-y-3">
-            <div className="text-[13px] font-semibold text-[#5f6672]">Nuestro Equipo</div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {professionals.map((prof: any) => (
-                <div key={prof.id} className="border border-[#e5e7eb] rounded-xl p-3.5 flex items-center gap-3 bg-[#f9fafb]/50">
-                  <div className="w-10 h-10 rounded-full bg-[#fdf2f7] text-[#6b1d3e] font-semibold text-xs flex items-center justify-center shrink-0">
-                    {prof.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('')}
+
+          <div className="md:col-span-6 grid grid-cols-2 gap-3">
+            {professionals.slice(0, 4).map((prof: any) => (
+              <div key={prof.id} className="bg-white border border-[#f8dbe8] rounded-xl p-4 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#fdf2f7] text-[#6b1d3e] font-bold text-xs flex items-center justify-center shrink-0">
+                  {prof.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('')}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[13px] font-semibold truncate">{prof.name}</div>
+                  <div className="text-[11px] text-[#5f6672] truncate">{prof.specialty || 'Especialista'}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SERVICIOS EN CUADRÍCULA DE 2 COLUMNAS */}
+      {site?.show_services !== false && (
+        <section id="servicios" className="max-w-6xl w-full mx-auto px-4 py-14 space-y-6">
+          <div className="text-center space-y-3">
+            <h2 className="text-[26px] font-bold tracking-tight">Nuestros Servicios</h2>
+            <div className="inline-flex flex-wrap justify-center gap-1.5">
+              <button
+                onClick={() => setActiveCategory('all')}
+                className={`px-3.5 py-1.5 rounded-md text-[12px] font-medium border cursor-pointer ${
+                  activeCategory === 'all' ? 'bg-[#111827] text-white border-[#111827]' : 'bg-white border-[#e5e7eb] text-[#5f6672]'
+                }`}
+              >
+                Todos
+              </button>
+              {categories.map((cat: any) => (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveCategory(String(cat.id))}
+                  className={`px-3.5 py-1.5 rounded-md text-[12px] font-medium border cursor-pointer ${
+                    activeCategory === String(cat.id) ? 'bg-[#111827] text-white border-[#111827]' : 'bg-white border-[#e5e7eb] text-[#5f6672]'
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {filteredServices.map((svc: any) => (
+              <div key={svc.id} className="border border-[#e5e7eb] rounded-xl overflow-hidden flex flex-col sm:flex-row bg-white">
+                <div className="sm:w-44 aspect-[16/10] sm:aspect-auto bg-[#f9fafb] shrink-0 border-b sm:border-b-0 sm:border-r border-[#e5e7eb]">
+                  <img src={svc.image_url || '/images/demo/service-hair.jpg'} alt={svc.name} className="w-full h-full object-cover" loading="lazy" />
+                </div>
+                <div className="p-4 flex flex-col justify-between gap-3 flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <span className="text-[11px] font-medium text-[#5f6672]">{svc.categoryName}</span>
+                      <h3 className="text-[15px] font-semibold mt-0.5">{svc.name}</h3>
+                      <div className="text-[12px] text-[#5f6672] flex items-center gap-1 mt-1 tabular-nums">
+                        <Clock className="w-3.5 h-3.5" /> {svc.duration_minutes} min
+                      </div>
+                    </div>
+                    <span className="text-[15px] font-bold tabular-nums shrink-0">{formatMoney(svc.price_cents)}</span>
                   </div>
-                  <div>
-                    <div className="text-[14px] font-semibold">{prof.name}</div>
-                    <div className="text-[12px] text-[#5f6672]">{prof.specialty || 'Especialista'}</div>
+                  <button
+                    onClick={() => handleSelectService(svc, true)}
+                    className="w-full h-9 rounded-md border border-[#e5e7eb] hover:border-[#b8336a] hover:text-[#6b1d3e] text-[12px] font-semibold cursor-pointer transition-colors"
+                  >
+                    Reservar este servicio
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* PRODUCTOS */}
+      {site?.show_products !== false && products.length > 0 && (
+        <section id="productos" className="bg-[#f9fafb] border-t border-[#f2f2f2] py-14">
+          <div className="max-w-6xl mx-auto px-4 space-y-6">
+            <div className="text-center space-y-1">
+              <h2 className="text-[26px] font-bold tracking-tight">Elige tu Cuidado Ideal</h2>
+              <p className="text-[13px] text-[#5f6672]">Productos disponibles en recepción y durante tu cita.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {products.map((p: any) => (
+                <div key={p.id} className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden flex flex-col">
+                  <div className="aspect-square bg-[#f9fafb] border-b border-[#f2f2f2] overflow-hidden">
+                    <img src={p.image_url || '/images/demo/product-care.jpg'} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
+                  </div>
+                  <div className="p-4 text-center space-y-1">
+                    <div className="text-[13px] font-semibold truncate">{p.name}</div>
+                    <div className="text-[13px] font-bold tabular-nums" style={{ color: brandColor }}>
+                      {formatMoney(p.price_cents)}
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
+      {/* CONTÁCTANOS */}
       <section id="contactanos" className="max-w-6xl w-full mx-auto px-4 py-12 space-y-6">
-        <h2 className="text-[24px] font-bold tracking-tight">Contáctanos</h2>
+        <h2 className="text-[22px] font-bold tracking-tight text-center">Contáctanos</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 space-y-1.5 text-[13px]">
+          <div className="border border-[#e5e7eb] rounded-xl p-4 space-y-1 text-[13px]">
             <div className="flex items-center gap-2 font-semibold"><MapPin className="w-4 h-4" style={{ color: brandColor }} /> Dirección</div>
             <p className="text-[#5f6672]">{site?.contact_address || branches[0]?.address || '—'}</p>
           </div>
-          <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 space-y-1.5 text-[13px]">
+          <div className="border border-[#e5e7eb] rounded-xl p-4 space-y-1 text-[13px]">
             <div className="flex items-center gap-2 font-semibold"><Phone className="w-4 h-4" style={{ color: brandColor }} /> Teléfono y Horarios</div>
             <p className="text-[#5f6672]">{site?.contact_phone || branches[0]?.phone || '—'}</p>
             <p className="text-[#5f6672]">{site?.contact_hours || 'Lun a Sáb · 09:00 – 20:00'}</p>
           </div>
-          <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 space-y-1.5 text-[13px]">
+          <div className="border border-[#e5e7eb] rounded-xl p-4 space-y-1 text-[13px]">
             <div className="flex items-center gap-2 font-semibold"><Mail className="w-4 h-4" style={{ color: brandColor }} /> Correo</div>
             <p className="text-[#5f6672]">{site?.contact_email || 'contacto@negocio.test'}</p>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-[#e5e7eb] bg-white py-6 text-center text-[12px] text-[#5f6672]">
+      <footer className="border-t border-[#f2f2f2] bg-white py-6 text-center text-[12px] text-[#5f6672]">
         © {new Date().getFullYear()} {agency.name} · Impulsado por Atelier Cloud
       </footer>
     </div>
