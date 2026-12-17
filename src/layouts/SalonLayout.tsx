@@ -14,7 +14,6 @@ import {
   Percent,
   Settings,
   ShieldAlert,
-  Sparkles,
   Store,
   Users,
   Volume2,
@@ -30,6 +29,36 @@ import { useTheme } from '@/context/ThemeContext';
 import { createEchoClient } from '@/lib/echo';
 import { roleLabels, springPresets } from '@/lib/format';
 import { isSoundMuted, playNotificationSound, setSoundMuted } from '@/lib/sound';
+
+function SpaFaceFoamIcon({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      style={style}
+    >
+      {/* Face outline */}
+      <path d="M12 3a8 8 0 0 0-8 8c0 5 3.6 9.5 8 10 4.4-.5 8-5 8-10a8 8 0 0 0-8-8Z" />
+      {/* Closed serene eyes */}
+      <path d="M8.5 10.5c.6.6 1.4.6 2 0" />
+      <path d="M13.5 10.5c.6.6 1.4.6 2 0" />
+      {/* Gentle smile */}
+      <path d="M10.2 14.5c.9.7 2.7.7 3.6 0" />
+      {/* Foam / spa bubbles */}
+      <circle cx="6.2" cy="14" r="2.1" fill="currentColor" fillOpacity="0.15" />
+      <circle cx="17.8" cy="14" r="2.1" fill="currentColor" fillOpacity="0.15" />
+      <circle cx="8.4" cy="16.4" r="1.4" fill="currentColor" fillOpacity="0.15" />
+      <circle cx="15.6" cy="16.4" r="1.4" fill="currentColor" fillOpacity="0.15" />
+      <circle cx="17.2" cy="5.2" r="1.3" />
+      <circle cx="19.8" cy="7.4" r="0.9" />
+    </svg>
+  );
+}
 
 interface LiveNotification {
   id: string;
@@ -141,7 +170,7 @@ export default function SalonLayout() {
   const navItems = [
     { label: 'Agenda', href: '/agenda', icon: CalendarDays, show: true },
     { label: 'CRM y Atención', href: '/crm', icon: Columns3, show: true },
-    { label: 'Spa y Tratamientos', href: '/spa', icon: Sparkles, show: true },
+    { label: 'Spa y Tratamientos', href: '/spa', icon: SpaFaceFoamIcon, show: true },
     { label: 'Clientes', href: '/clientes', icon: Users, show: true },
     { label: 'Caja', href: '/caja', icon: CreditCard, show: canCashier },
     { label: 'Comisiones', href: '/comisiones', icon: Percent, show: canAdmin },
