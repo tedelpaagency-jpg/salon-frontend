@@ -134,7 +134,7 @@ export default function SalonLayout() {
   if (!user) return null;
 
   const isSuperadmin = user.role === 'branch_superadmin';
-  const canCashier = ['branch_superadmin', 'branch_admin', 'cashier'].includes(user.role);
+  const canCashier = ['branch_superadmin', 'branch_admin', 'cashier', 'receptionist'].includes(user.role);
   const canAdmin = ['branch_superadmin', 'branch_admin'].includes(user.role);
 
   const navItems = [

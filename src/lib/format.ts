@@ -25,6 +25,7 @@ export const statusMeta: Record<string, { label: string; bg: string; ink: string
 export const roleLabels: Record<string, string> = {
   branch_superadmin: 'Superadmin',
   branch_admin: 'Admin Sucursal',
+  receptionist: 'Recepcionista',
   cashier: 'Caja',
   collaborator: 'Colaborador',
 };

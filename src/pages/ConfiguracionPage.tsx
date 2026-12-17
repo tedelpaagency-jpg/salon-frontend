@@ -1,12 +1,12 @@
 import { motion } from 'framer-motion';
-import { Building2, Check, Clock3, Globe, Loader2, Lock, Palette, Plus, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Building2, Check, Clock3, Globe, Loader2, Lock, Palette, Plus, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { api } from '@/lib/api';
-import { springPresets } from '@/lib/format';
+import { roleLabels, springPresets } from '@/lib/format';
 import { isSoundMuted, playNotificationSound, setSoundMuted } from '@/lib/sound';
 import OperationsPage from '@/pages/OperationsPage';
 import PortalAdminPage from '@/pages/PortalAdminPage';
@@ -14,7 +14,7 @@ import PortalAdminPage from '@/pages/PortalAdminPage';
 export default function ConfiguracionPage() {
   const { user, refresh } = useAuth();
   const { theme, themes, setThemeId } = useTheme();
-  const [tab, setTab] = useState<'theme' | 'business' | 'branches' | 'schedules'>('theme');
+  const [tab, setTab] = useState<'theme' | 'business' | 'branches' | 'staff' | 'schedules'>('theme');
   const [muted, setMuted] = useState(() => isSoundMuted());
   const [savingThemeId, setSavingThemeId] = useState<string | null>(null);
 
@@ -26,6 +26,16 @@ export default function ConfiguracionPage() {
     phone: '',
     open_time: '09:00',
     close_time: '20:00',
+  });
+
+  const [staff, setStaff] = useState<any[]>([]);
+  const [staffModal, setStaffModal] = useState(false);
+  const [staffForm, setStaffForm] = useState({
+    name: '',
+    email: '',
+    password: 'password',
+    role: 'receptionist',
+    specialty: '',
   });
 
   const canAdmin = user ? ['branch_superadmin', 'branch_admin'].includes(user.role) : false;
@@ -40,11 +50,23 @@ export default function ConfiguracionPage() {
     }
   }, [canAdmin]);
 
+  const loadStaff = useCallback(async () => {
+    if (!canAdmin) return;
+    try {
+      const res = await api<{ staff: any[] }>('/agency/staff');
+      setStaff(res.staff || []);
+    } catch {
+      // ignore if not authorized
+    }
+  }, [canAdmin]);
+
   useEffect(() => {
     if (tab === 'branches') {
       void loadBranches();
+    } else if (tab === 'staff') {
+      void loadStaff();
     }
-  }, [tab, loadBranches]);
+  }, [tab, loadBranches, loadStaff]);
 
   const handleSelectTheme = async (id: string, name: string) => {
     if (!canAdmin) return;
@@ -78,6 +100,22 @@ export default function ConfiguracionPage() {
       await refresh();
     } catch (err: any) {
       toast.error(err.message || 'No se pudo crear la sucursal');
+    }
+  };
+
+  const createStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await api<{ message: string }>('/agency/staff', {
+        method: 'POST',
+        body: staffForm,
+      });
+      toast.success(res.message);
+      setStaffModal(false);
+      setStaffForm({ name: '', email: '', password: 'password', role: 'receptionist', specialty: '' });
+      await loadStaff();
+    } catch (err: any) {
+      toast.error(err.message || 'No se pudo crear el usuario');
     }
   };
 
@@ -116,6 +154,7 @@ export default function ConfiguracionPage() {
           { id: 'theme', label: 'Tema y Sonido', icon: Palette },
           { id: 'business', label: 'Datos del Negocio y Portal', icon: Globe },
           { id: 'branches', label: 'Sucursales', icon: Building2 },
+          { id: 'staff', label: 'Equipo y Recepción', icon: Users },
           { id: 'schedules', label: 'Horarios y Correos', icon: Clock3 },
         ].map((item) => {
           const Icon = item.icon;
@@ -292,8 +331,68 @@ export default function ConfiguracionPage() {
         </section>
       )}
 
-      {/* TAB 4: SCHEDULES & EMAILS */}
+      {/* TAB 4: STAFF & OPTIONAL RECEPTIONIST */}
+      {tab === 'staff' && (
+        <section className="rounded-2xl border p-5 space-y-4" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[16px] font-bold" style={{ color: 'var(--theme-text)' }}>
+                Equipo y Rol de Recepcionista (Opcional)
+              </h2>
+              <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
+                El administrador puede gestionar todo directamente o crear un usuario Recepcionista para agenda, Kanban y caja.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStaffModal(true)}
+              className="h-9 px-4 rounded-xl text-[12px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer self-start"
+              style={{ backgroundColor: 'var(--theme-primary-dark)' }}
+            >
+              <Plus className="w-4 h-4" /> Agregar miembro
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {staff.map((m) => (
+              <div key={m.id} className="rounded-xl border p-4 space-y-1.5" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-bold truncate" style={{ color: 'var(--theme-text)' }}>{m.name}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0" style={{ backgroundColor: 'var(--theme-surface)', color: 'var(--theme-primary-deep)' }}>
+                    {roleLabels[m.role] || m.role}
+                  </span>
+                </div>
+                <p className="text-[12px] truncate" style={{ color: 'var(--theme-text-muted)' }}>{m.email}</p>
+                {m.specialty && <div className="text-[11px]" style={{ color: 'var(--theme-primary-deep)' }}>{m.specialty}</div>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* TAB 5: SCHEDULES & EMAILS */}
       {tab === 'schedules' && <OperationsPage />}
+
+      {/* New Staff Modal */}
+      <BottomSheet open={staffModal} onClose={() => setStaffModal(false)} title="Nuevo miembro del equipo" subtitle="Opcional: crea un Recepcionista, Cajero o Especialista">
+        <form onSubmit={createStaff} className="space-y-3">
+          <input type="text" required placeholder="Nombre completo *" value={staffForm.name} onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[14px]" />
+          <input type="email" required placeholder="Correo electrónico *" value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[14px]" />
+          <div className="grid grid-cols-2 gap-2">
+            <select value={staffForm.role} onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value })} className="h-10 px-3 rounded-xl border text-[13px]">
+              <option value="receptionist">Recepcionista (Opcional)</option>
+              <option value="collaborator">Especialista / Colaborador</option>
+              <option value="cashier">Caja</option>
+              <option value="branch_admin">Admin Sucursal</option>
+            </select>
+            <input type="password" placeholder="Contraseña (default: password)" value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} className="h-10 px-3 rounded-xl border text-[13px]" />
+          </div>
+          <input type="text" placeholder="Especialidad o puesto (ej. Recepción y Citas)" value={staffForm.specialty} onChange={(e) => setStaffForm({ ...staffForm, specialty: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[14px]" />
+          <button type="submit" className="w-full h-11 rounded-xl text-white font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-primary-dark)' }}>
+            Crear usuario
+          </button>
+        </form>
+      </BottomSheet>
 
       {/* New Branch Modal */}
       <BottomSheet open={branchModal} onClose={() => setBranchModal(false)} title="Nueva sucursal">

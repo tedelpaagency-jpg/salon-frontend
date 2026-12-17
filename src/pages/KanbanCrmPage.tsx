@@ -45,6 +45,7 @@ export default function KanbanCrmPage() {
   const [apptDetail, setApptDetail] = useState<any>(null);
   const [services, setServices] = useState<any[]>([]);
   const [professionals, setProfessionals] = useState<any[]>([]);
+  const [availability, setAvailability] = useState<any[]>([]);
   const [walkInModal, setWalkInModal] = useState(false);
   const [walkInMode, setWalkInMode] = useState<'new' | 'existing'>('new');
   const [walkInForm, setWalkInForm] = useState({
@@ -67,6 +68,7 @@ export default function KanbanCrmPage() {
       setAppointments(agendaRes.appointments || []);
       setServices(agendaRes.services || []);
       setProfessionals(agendaRes.professionals || []);
+      setAvailability(agendaRes.professionals_availability || []);
       setCustomers(crmRes.customers || []);
       setWalkInForm((p) => ({
         ...p,
@@ -279,7 +281,37 @@ export default function KanbanCrmPage() {
 
       {/* BOARD 1: LIVE ATTENTION PROCESS KANBAN */}
       {board === 'attention' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+        <div className="space-y-4">
+          {availability.length > 0 && (
+            <div className="rounded-2xl border p-3.5 flex flex-wrap items-center gap-2" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
+              <span className="text-[12px] font-bold mr-1" style={{ color: 'var(--theme-text)' }}>
+                Disponibilidad ahora:
+              </span>
+              {availability.map((p) => (
+                <div
+                  key={p.id}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[12px]"
+                  style={{
+                    backgroundColor: p.available_now ? '#ecfdf5' : 'var(--theme-surface-soft)',
+                    borderColor: p.available_now ? '#a7f3d0' : 'var(--theme-border)',
+                    color: p.available_now ? '#065f46' : 'var(--theme-primary-deep)',
+                  }}
+                >
+                  <span className={`w-2 h-2 rounded-full ${p.available_now ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                  <span className="font-semibold">{p.name}</span>
+                  <span className="text-[11px] opacity-90">
+                    {p.available_now
+                      ? p.next_appointment_at
+                        ? `· Libre hasta ${p.next_appointment_at}`
+                        : '· Disponible'
+                      : `· Ocupado hasta ${p.busy_until}`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
           {ATTENTION_COLUMNS.map((col) => {
             const colItems = appointments.filter((a) => a.status === col.id);
             const isOver = dragOverCol === col.id;
@@ -325,7 +357,12 @@ export default function KanbanCrmPage() {
                     </div>
                   ) : (
                     colItems.map((appt) => {
-                      const timeStr = appt.scheduled_at ? new Date(appt.scheduled_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '';
+                      const timeStr = appt.start_time || (appt.scheduled_at ? new Date(appt.scheduled_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '');
+                      const custName = appt.customer_name || appt.customer?.full_name || 'Cliente';
+                      const svcName = appt.service_name || appt.service?.name || 'Servicio';
+                      const profName = appt.professional_name || appt.professional?.name || 'Especialista';
+                      const duration = appt.estimated_duration_minutes || appt.service?.duration_minutes || 45;
+                      const priceCents = appt.service_price_cents ?? appt.service?.price_cents ?? 0;
                       return (
                         <div
                           key={appt.id}
@@ -343,7 +380,7 @@ export default function KanbanCrmPage() {
                             <div className="flex items-center gap-1.5 min-w-0">
                               <GripVertical className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--theme-text-muted)' }} />
                               <span className="text-[13px] font-bold truncate" style={{ color: 'var(--theme-text)' }}>
-                                {appt.customer?.full_name || 'Cliente'}
+                                {custName}
                               </span>
                             </div>
                             <span
@@ -355,15 +392,15 @@ export default function KanbanCrmPage() {
                           </div>
 
                           <div className="text-[12px] font-medium" style={{ color: 'var(--theme-primary-dark)' }}>
-                            {appt.service?.name || 'Servicio'}
+                            {svcName}
                           </div>
 
                           <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--theme-text-muted)' }}>
                             <span className="inline-flex items-center gap-1 truncate">
-                              <UserCheck className="w-3 h-3" /> {appt.professional?.name || 'Especialista'}
+                              <UserCheck className="w-3 h-3" /> {profName}
                             </span>
                             <span className="inline-flex items-center gap-1 tabular-nums shrink-0">
-                              <Clock className="w-3 h-3" /> {appt.service?.duration_minutes || 45}m · {formatMoney(appt.service?.price_cents || 0)}
+                              <Clock className="w-3 h-3" /> {duration}m · {formatMoney(priceCents)}
                             </span>
                           </div>
 
@@ -397,6 +434,7 @@ export default function KanbanCrmPage() {
               </div>
             );
           })}
+          </div>
         </div>
       ) : (
         /* BOARD 2: CRM PIPELINE KANBAN */
@@ -577,7 +615,19 @@ export default function KanbanCrmPage() {
               {services.map((s) => <option key={s.id} value={s.id}>{s.name} · {formatMoney(s.price_cents)}</option>)}
             </select>
             <select value={walkInForm.professional_id} onChange={(e) => setWalkInForm({ ...walkInForm, professional_id: e.target.value })} className="h-10 px-3 rounded-xl border text-[13px]">
-              {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              {professionals.map((p) => {
+                const av = availability.find((a) => a.id === p.id);
+                const statusTxt = av
+                  ? av.available_now
+                    ? 'Disponible'
+                    : `Ocupado hasta ${av.busy_until}`
+                  : '';
+                return (
+                  <option key={p.id} value={p.id}>
+                    {p.name} {statusTxt ? `(${statusTxt})` : ''}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -619,7 +669,7 @@ export default function KanbanCrmPage() {
       <BottomSheet
         open={Boolean(apptDetail)}
         onClose={() => setApptDetail(null)}
-        title={apptDetail?.customer?.full_name || 'Detalle de atención'}
+        title={apptDetail?.customer_name || apptDetail?.customer?.full_name || 'Detalle de atención'}
         subtitle="¿Por qué llegó y qué se le está haciendo?"
       >
         {apptDetail && (
@@ -627,21 +677,21 @@ export default function KanbanCrmPage() {
             <div className="rounded-xl border p-4 space-y-2 text-[13px]" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
               <div className="flex justify-between gap-2">
                 <span className="font-semibold" style={{ color: 'var(--theme-text)' }}>Servicio:</span>
-                <span className="font-bold" style={{ color: 'var(--theme-primary-dark)' }}>{apptDetail.service?.name || '—'}</span>
+                <span className="font-bold" style={{ color: 'var(--theme-primary-dark)' }}>{apptDetail.service_name || apptDetail.service?.name || '—'}</span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="font-semibold" style={{ color: 'var(--theme-text)' }}>Especialista:</span>
-                <span>{apptDetail.professional?.name || '—'}</span>
+                <span>{apptDetail.professional_name || apptDetail.professional?.name || '—'}</span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="font-semibold" style={{ color: 'var(--theme-text)' }}>Horario / Duración:</span>
                 <span className="tabular-nums">
-                  {apptDetail.scheduled_at ? new Date(apptDetail.scheduled_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : ''} · {apptDetail.service?.duration_minutes || 45} min
+                  {apptDetail.start_time || (apptDetail.scheduled_at ? new Date(apptDetail.scheduled_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '')} · {apptDetail.estimated_duration_minutes || apptDetail.service?.duration_minutes || 45} min
                 </span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="font-semibold" style={{ color: 'var(--theme-text)' }}>Precio:</span>
-                <span className="font-bold tabular-nums">{formatMoney(apptDetail.service?.price_cents || 0)}</span>
+                <span className="font-bold tabular-nums">{formatMoney(apptDetail.service_price_cents ?? apptDetail.service?.price_cents ?? 0)}</span>
               </div>
               {apptDetail.notes && (
                 <div className="pt-2 border-t text-[12px]" style={{ borderColor: 'var(--theme-border)' }}>
@@ -667,9 +717,9 @@ export default function KanbanCrmPage() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2">
-              {apptDetail.customer?.id && (
+              {(apptDetail.customer_id || apptDetail.customer?.id) && (
                 <Link
-                  to={`/clientes/${apptDetail.customer.id}`}
+                  to={`/clientes/${apptDetail.customer_id || apptDetail.customer?.id}`}
                   onClick={() => setApptDetail(null)}
                   className="flex-1 h-11 rounded-xl text-white text-[13px] font-semibold flex items-center justify-center"
                   style={{ backgroundColor: 'var(--theme-primary-dark)' }}
