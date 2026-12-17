@@ -37,15 +37,22 @@ export default function SpaTreatmentsPage() {
     total_sessions: '5',
     price_dollars: '220',
     validity_days: '180',
-    product_id: '',
   });
+  const [pkgServices, setPkgServices] = useState<{ service_id: number; name: string; quantity: number }[]>([]);
+  const [pkgProducts, setPkgProducts] = useState<{ product_id: number; name: string; quantity: number }[]>([]);
+  const [pickSvcId, setPickSvcId] = useState('');
+  const [pickProdId, setPickProdId] = useState('');
 
   const [consumeTarget, setConsumeTarget] = useState<any>(null);
   const [consumeForm, setConsumeForm] = useState({
     performed_by_user_id: '',
     clinical_notes: '',
     next_recommended_date: '',
+    billing_status: 'send_to_pos' as 'send_to_pos' | 'pay_at_end',
   });
+  const [sessionExtras, setSessionExtras] = useState<{ item_type: 'product' | 'service'; item_id: number; item_name: string; quantity: number; unit_price_cents: number }[]>([]);
+  const [extraType, setExtraType] = useState<'product' | 'service'>('product');
+  const [extraItemId, setExtraItemId] = useState('');
 
   const [historyTarget, setHistoryTarget] = useState<any>(null);
 
@@ -118,7 +125,6 @@ export default function SpaTreatmentsPage() {
   const handleCreatePackage = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const selectedProd = (data.products || []).find((p: any) => String(p.id) === pkgForm.product_id);
       const res = await api<{ message: string }>('/spa/packages', {
         method: 'POST',
         body: {
@@ -128,12 +134,15 @@ export default function SpaTreatmentsPage() {
           total_sessions: Number(pkgForm.total_sessions) || 1,
           price_cents: Math.round((parseFloat(pkgForm.price_dollars) || 0) * 100),
           validity_days: Number(pkgForm.validity_days) || 180,
-          included_products: selectedProd ? [{ product_id: selectedProd.id, name: selectedProd.name, quantity: 1 }] : [],
+          included_services: pkgServices,
+          included_products: pkgProducts,
         },
       });
       toast.success(res.message);
       setPkgOpen(false);
-      setPkgForm((p) => ({ ...p, name: '', description: '', product_id: '' }));
+      setPkgForm((p) => ({ ...p, name: '', description: '' }));
+      setPkgServices([]);
+      setPkgProducts([]);
       await load();
     } catch (err: any) {
       toast.error(err.message);
@@ -150,15 +159,48 @@ export default function SpaTreatmentsPage() {
           performed_by_user_id: consumeForm.performed_by_user_id ? Number(consumeForm.performed_by_user_id) : null,
           clinical_notes: consumeForm.clinical_notes,
           next_recommended_date: consumeForm.next_recommended_date || null,
+          extra_items: sessionExtras,
+          billing_status: sessionExtras.length > 0 ? consumeForm.billing_status : 'none',
         },
       });
       toast.success(res.message);
       setConsumeTarget(null);
       setConsumeForm((p) => ({ ...p, clinical_notes: '', next_recommended_date: '' }));
+      setSessionExtras([]);
       await load();
     } catch (err: any) {
       toast.error(err.message);
     }
+  };
+
+  const addPkgService = () => {
+    const svc = (data.services || []).find((s: any) => String(s.id) === pickSvcId);
+    if (!svc) return;
+    setPkgServices((prev) => {
+      const ex = prev.find((x) => x.service_id === svc.id);
+      return ex ? prev.map((x) => (x.service_id === svc.id ? { ...x, quantity: x.quantity + 1 } : x)) : [...prev, { service_id: svc.id, name: svc.name, quantity: 1 }];
+    });
+  };
+
+  const addPkgProduct = () => {
+    const prod = (data.products || []).find((p: any) => String(p.id) === pickProdId);
+    if (!prod) return;
+    setPkgProducts((prev) => {
+      const ex = prev.find((x) => x.product_id === prod.id);
+      return ex ? prev.map((x) => (x.product_id === prod.id ? { ...x, quantity: x.quantity + 1 } : x)) : [...prev, { product_id: prod.id, name: prod.name, quantity: 1 }];
+    });
+  };
+
+  const addSessionExtra = () => {
+    const list = extraType === 'product' ? data.products || [] : data.services || [];
+    const item = list.find((x: any) => String(x.id) === extraItemId);
+    if (!item) return;
+    setSessionExtras((prev) => {
+      const ex = prev.find((x) => x.item_type === extraType && x.item_id === item.id);
+      return ex
+        ? prev.map((x) => (x.item_type === extraType && x.item_id === item.id ? { ...x, quantity: x.quantity + 1 } : x))
+        : [...prev, { item_type: extraType, item_id: item.id, item_name: item.name, quantity: 1, unit_price_cents: item.price_cents || 0 }];
+    });
   };
 
   return (
@@ -389,9 +431,14 @@ export default function SpaTreatmentsPage() {
                     <span style={{ color: 'var(--theme-text-muted)' }}>Vigencia:</span>
                     <span className="font-semibold">{pkg.validity_days} días</span>
                   </div>
+                  {(pkg.included_services || []).length > 0 && (
+                    <div className="text-[11px] pt-1" style={{ color: 'var(--theme-primary-deep)' }}>
+                      <strong>Servicios incluidos:</strong> {pkg.included_services.map((s: any) => `${s.name} ×${s.quantity || 1}`).join(', ')}
+                    </div>
+                  )}
                   {(pkg.included_products || []).length > 0 && (
                     <div className="text-[11px] pt-1" style={{ color: 'var(--theme-primary-deep)' }}>
-                      <strong>Kit incluido:</strong> {pkg.included_products.map((p: any) => `${p.name} ×${p.quantity || 1}`).join(', ')}
+                      <strong>Productos incluidos:</strong> {pkg.included_products.map((p: any) => `${p.name} ×${p.quantity || 1}`).join(', ')}
                     </div>
                   )}
                 </div>
@@ -450,14 +497,50 @@ export default function SpaTreatmentsPage() {
               <input type="number" min="7" value={pkgForm.validity_days} onChange={(e) => setPkgForm({ ...pkgForm, validity_days: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[13px]" />
             </div>
           </div>
-          <div>
-            <label className="block text-[11px] mb-1" style={{ color: 'var(--theme-text-muted)' }}>Producto incluido en el kit (opcional)</label>
-            <select value={pkgForm.product_id} onChange={(e) => setPkgForm({ ...pkgForm, product_id: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[13px]">
-              <option value="">Sin producto incluido</option>
-              {(data.products || []).map((p: any) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-semibold" style={{ color: 'var(--theme-text-muted)' }}>Servicios individuales incluidos</label>
+            <div className="flex gap-2">
+              <select value={pickSvcId} onChange={(e) => setPickSvcId(e.target.value)} className="flex-1 h-9 px-2.5 rounded-xl border text-[12px]">
+                <option value="">Selecciona servicio...</option>
+                {(data.services || []).map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+              <button type="button" onClick={addPkgService} className="h-9 px-3 rounded-xl border text-[12px] font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+                + Añadir
+              </button>
+            </div>
+            {pkgServices.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {pkgServices.map((s) => (
+                  <span key={s.service_id} className="px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 border" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+                    {s.name} ×{s.quantity}
+                    <button type="button" onClick={() => setPkgServices((p) => p.filter((x) => x.service_id !== s.service_id))} className="text-red-500 cursor-pointer">×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-semibold" style={{ color: 'var(--theme-text-muted)' }}>Productos incluidos en el kit</label>
+            <div className="flex gap-2">
+              <select value={pickProdId} onChange={(e) => setPickProdId(e.target.value)} className="flex-1 h-9 px-2.5 rounded-xl border text-[12px]">
+                <option value="">Selecciona producto...</option>
+                {(data.products || []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+              <button type="button" onClick={addPkgProduct} className="h-9 px-3 rounded-xl border text-[12px] font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+                + Añadir
+              </button>
+            </div>
+            {pkgProducts.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {pkgProducts.map((p) => (
+                  <span key={p.product_id} className="px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 border" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+                    {p.name} ×{p.quantity}
+                    <button type="button" onClick={() => setPkgProducts((prev) => prev.filter((x) => x.product_id !== p.product_id))} className="text-red-500 cursor-pointer">×</button>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
           <button type="submit" className="w-full h-11 rounded-xl text-white font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-primary-dark)' }}>
             Guardar paquete
@@ -490,6 +573,50 @@ export default function SpaTreatmentsPage() {
               <label className="block text-[12px] font-medium mb-1" style={{ color: 'var(--theme-text-muted)' }}>Próxima sesión recomendada (opcional)</label>
               <input type="date" value={consumeForm.next_recommended_date} onChange={(e) => setConsumeForm({ ...consumeForm, next_recommended_date: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[13px]" />
             </div>
+
+            <div className="rounded-xl border p-3 space-y-2" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+              <div className="text-[12px] font-semibold" style={{ color: 'var(--theme-text)' }}>
+                ¿Agregar producto o servicio extra en esta sesión?
+              </div>
+              <div className="flex gap-1.5">
+                <select value={extraType} onChange={(e) => { setExtraType(e.target.value as any); setExtraItemId(''); }} className="h-9 px-2 rounded-xl border text-[12px] bg-white">
+                  <option value="product">Producto</option>
+                  <option value="service">Servicio</option>
+                </select>
+                <select value={extraItemId} onChange={(e) => setExtraItemId(e.target.value)} className="flex-1 h-9 px-2 rounded-xl border text-[12px] bg-white">
+                  <option value="">Elegir...</option>
+                  {(extraType === 'product' ? data.products || [] : data.services || []).map((x: any) => (
+                    <option key={x.id} value={x.id}>{x.name} · {formatMoney(x.price_cents)}</option>
+                  ))}
+                </select>
+                <button type="button" onClick={addSessionExtra} className="h-9 px-3 rounded-xl text-[12px] font-semibold text-white cursor-pointer" style={{ backgroundColor: 'var(--theme-primary-dark)' }}>
+                  +
+                </button>
+              </div>
+
+              {sessionExtras.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  {sessionExtras.map((ex, i) => (
+                    <div key={i} className="flex items-center justify-between text-[12px] bg-white px-2.5 py-1.5 rounded-lg border">
+                      <span>{ex.item_name} ×{ex.quantity}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold tabular-nums">{formatMoney(ex.unit_price_cents * ex.quantity)}</span>
+                        <button type="button" onClick={() => setSessionExtras((p) => p.filter((_, idx) => idx !== i))} className="text-red-500 font-bold cursor-pointer">×</button>
+                      </div>
+                    </div>
+                  ))}
+                  <select
+                    value={consumeForm.billing_status}
+                    onChange={(e) => setConsumeForm({ ...consumeForm, billing_status: e.target.value as any })}
+                    className="w-full h-9 px-2.5 rounded-xl border text-[12px] font-semibold bg-white"
+                  >
+                    <option value="send_to_pos">Enviar a Caja para cobrar ahora</option>
+                    <option value="pay_at_end">Dejar acumulado para cobrar al final</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
             <button type="submit" className="w-full h-11 rounded-xl text-white font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-primary-dark)' }}>
               Confirmar sesión realizada
             </button>
@@ -529,6 +656,22 @@ export default function SpaTreatmentsPage() {
                       <UserCheck className="w-3.5 h-3.5" /> {s.performer?.name || 'Especialista'}
                     </div>
                     {s.clinical_notes && <p className="text-[12px]">{s.clinical_notes}</p>}
+                    {(s.extra_items || []).length > 0 && (
+                      <div className="pt-1.5 border-t text-[11px] space-y-1" style={{ borderColor: 'var(--theme-border)' }}>
+                        <div className="flex items-center justify-between font-semibold">
+                          <span>Extras añadidos:</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px]" style={{ backgroundColor: 'var(--theme-surface)', color: 'var(--theme-primary-deep)' }}>
+                            {s.billing_status === 'paid' ? 'Cobrado' : s.billing_status === 'pay_at_end' ? 'Al final' : 'En Caja'}
+                          </span>
+                        </div>
+                        {s.extra_items.map((ex: any, idx: number) => (
+                          <div key={idx} className="flex justify-between">
+                            <span>{ex.item_name} ×{ex.quantity}</span>
+                            <span className="tabular-nums">{formatMoney((ex.unit_price_cents || 0) * (ex.quantity || 1))}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     {s.next_recommended_date && (
                       <div className="text-[11px]" style={{ color: 'var(--theme-text-muted)' }}>
                         Próxima sugerida: {s.next_recommended_date}

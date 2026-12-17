@@ -7,7 +7,7 @@ import { formatMoney } from '@/lib/format';
 
 export default function PosPage() {
   const { currentBranch, impersonating } = useAuth();
-  const [data, setData] = useState<any>({ pendingAppointments: [], products: [], customers: [], recentSales: [] });
+  const [data, setData] = useState<any>({ pendingAppointments: [], pendingSpaExtras: [], products: [], services: [], customers: [], recentSales: [] });
   const [mode, setMode] = useState<'appointment' | 'direct'>('appointment');
   const [selectedAptId, setSelectedAptId] = useState<number | null>(null);
   const [cartProducts, setCartProducts] = useState<{ product_id: number; quantity: number }[]>([]);
@@ -93,6 +93,47 @@ export default function PosPage() {
                   <span className="font-semibold tabular-nums">{formatMoney(apt.service.price_cents)}</span>
                 </button>
               ))}
+            </div>
+          )}
+
+          {(data.pendingSpaExtras || []).length > 0 && (
+            <div className="bg-white border border-[#e5e7eb] rounded-xl p-4 space-y-2.5">
+              <h2 className="text-[14px] font-semibold">Extras de sesiones Spa por cobrar</h2>
+              {data.pendingSpaExtras.map((ses: any) => {
+                const extrasTotal = (ses.extra_items || []).reduce((sum: number, it: any) => sum + (it.unit_price_cents || 0) * (it.quantity || 1), 0);
+                return (
+                  <div key={ses.id} className="p-3 rounded-xl border border-[#e5e7eb] bg-[#fdf2f7] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <div className="text-[13px] font-bold">
+                        {ses.customer?.first_name} {ses.customer?.last_name} · Sesión #{ses.session_number}
+                      </div>
+                      <div className="text-[11px] text-[#5f6672]">
+                        {(ses.extra_items || []).map((it: any) => `${it.item_name} ×${it.quantity}`).join(', ')} · {ses.billing_status === 'pay_at_end' ? 'Acumulado al final' : 'Enviado a Caja'}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[13px] font-bold tabular-nums">{formatMoney(extrasTotal)}</span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const prodExtras = (ses.extra_items || [])
+                            .filter((it: any) => it.item_type === 'product')
+                            .map((it: any) => ({ product_id: it.item_id, quantity: it.quantity || 1 }));
+                          if (prodExtras.length > 0) {
+                            setCartProducts((prev) => [...prev, ...prodExtras]);
+                          }
+                          await api(`/spa/sessions/${ses.id}/mark-paid`, { method: 'POST' });
+                          toast.success('Extras cargados / marcados como cobrados');
+                          await load();
+                        }}
+                        className="h-8 px-3 rounded-lg bg-[#111827] text-white text-[11px] font-semibold cursor-pointer"
+                      >
+                        Cobrar extra
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
 
