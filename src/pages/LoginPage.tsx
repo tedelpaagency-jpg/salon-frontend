@@ -1,10 +1,77 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Loader2, Sparkles } from 'lucide-react';
+import { ArrowRight, Loader2, Scissors, Sparkles, SprayCan } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { springPresets } from '@/lib/format';
+
+function SalonIllustration() {
+  return (
+    <div className="relative w-64 h-64 mx-auto flex items-center justify-center">
+      {/* Soft pastel circle */}
+      <motion.div
+        initial={{ scale: 0.85, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={springPresets.smooth}
+        className="absolute inset-2 rounded-full bg-[#fdf2f7] border border-[#fbcfe8]"
+      />
+
+      {/* Floating Scissors */}
+      <motion.div
+        initial={{ opacity: 0, y: 16, rotate: -15 }}
+        animate={{ opacity: 1, y: [0, -6, 0], rotate: [-8, -2, -8] }}
+        transition={{
+          opacity: { duration: 0.4 },
+          y: { duration: 4, repeat: Infinity, ease: 'easeInOut' },
+          rotate: { duration: 4, repeat: Infinity, ease: 'easeInOut' },
+        }}
+        className="relative z-10 w-24 h-24 rounded-3xl bg-white border border-[#f8dbe8] shadow-sm flex items-center justify-center text-[#b8336a]"
+      >
+        <Scissors className="w-11 h-11" />
+      </motion.div>
+
+      {/* Floating Comb SVG */}
+      <motion.div
+        initial={{ opacity: 0, x: -16 }}
+        animate={{ opacity: 1, x: 0, y: [0, 5, 0] }}
+        transition={{
+          opacity: { delay: 0.15, duration: 0.4 },
+          y: { duration: 3.5, repeat: Infinity, ease: 'easeInOut' },
+        }}
+        className="absolute left-3 bottom-10 w-14 h-14 rounded-2xl bg-white border border-[#fbcfe8] shadow-sm flex items-center justify-center text-[#d66891]"
+      >
+        <svg viewBox="0 0 24 24" className="w-7 h-7 stroke-current fill-none stroke-[1.75]">
+          <path strokeLinecap="round" d="M4 7h16v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7Z" />
+          <path strokeLinecap="round" d="M6 11v6M9 11v6M12 11v6M15 11v6M18 11v6" />
+        </svg>
+      </motion.div>
+
+      {/* Floating Serum / Spray */}
+      <motion.div
+        initial={{ opacity: 0, x: 16 }}
+        animate={{ opacity: 1, x: 0, y: [0, -5, 0] }}
+        transition={{
+          opacity: { delay: 0.25, duration: 0.4 },
+          y: { duration: 3.8, repeat: Infinity, ease: 'easeInOut' },
+        }}
+        className="absolute right-4 top-8 w-14 h-14 rounded-2xl bg-white border border-[#fbcfe8] shadow-sm flex items-center justify-center text-[#b8336a]"
+      >
+        <SprayCan className="w-6 h-6" />
+      </motion.div>
+
+      {/* Floating Sparkle */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.5 }}
+        animate={{ opacity: 1, scale: [1, 1.15, 1] }}
+        transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute right-8 bottom-8 w-9 h-9 rounded-full bg-[#fce7f3] text-[#b8336a] flex items-center justify-center"
+      >
+        <Sparkles className="w-4 h-4" />
+      </motion.div>
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -39,254 +106,184 @@ export default function LoginPage() {
     }
   };
 
-  const isLogin = mode === 'login';
-
   return (
-    <div className="min-h-dvh bg-[#f5f5f7] flex flex-col items-center justify-center p-4">
-      {/* Mobile Segmented Switcher */}
-      <div className="md:hidden mb-4 inline-flex bg-white border border-[#e5e7eb] p-1 rounded-2xl shadow-2xs">
-        {(
-          [
-            { id: 'login', label: 'Iniciar sesión' },
-            { id: 'demo', label: 'Acceso Demo' },
-          ] as const
-        ).map((t) => {
-          const active = mode === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setMode(t.id)}
-              className={`relative px-4 py-1.5 text-[13px] font-semibold rounded-xl z-10 cursor-pointer ${
-                active ? 'text-white' : 'text-[#5f6672]'
-              }`}
-            >
-              {active && (
-                <motion.div
-                  layoutId="mobile-login-pill"
-                  transition={springPresets.snappy}
-                  className="absolute inset-0 bg-[#b8336a] rounded-xl -z-10"
-                />
-              )}
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
+    <div className="min-h-dvh relative overflow-hidden bg-gradient-to-br from-[#fde2ee] via-[#f9c6dc] to-[#f4a8c7] flex items-center justify-center p-4">
+      {/* Soft pastel ambient circles */}
+      <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-white/35 blur-2xl pointer-events-none" />
+      <div className="absolute -bottom-28 -right-20 w-96 h-96 rounded-full bg-[#f472b6]/20 blur-2xl pointer-events-none" />
 
-      {/* Main Container */}
-      <div className="relative w-full max-w-[880px] md:h-[540px] bg-white border border-[#e5e7eb] rounded-3xl shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-2">
-        {/* LEFT SLOT: Credentials Login Form */}
-        <div
-          className={`p-7 md:p-10 flex flex-col justify-center transition-opacity duration-300 ${
-            isLogin ? 'opacity-100 pointer-events-auto' : 'hidden md:flex md:opacity-0 md:pointer-events-none'
-          }`}
-        >
-          <div className="space-y-1 mb-6">
-            <div className="inline-flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 rounded-xl bg-[#111827] text-white font-bold text-xs flex items-center justify-center">
-                AC
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={springPresets.smooth}
+        className="relative z-10 w-full max-w-[900px] bg-white rounded-[28px] shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[540px]"
+      >
+        {/* LEFT: White Salon Illustration Panel (Desktop) + Compact Header (Mobile) */}
+        <div className="md:col-span-6 bg-white p-6 md:p-9 flex flex-col justify-between relative">
+          {/* Crest */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#fdf2f7] border border-[#fbcfe8] text-[#b8336a] flex items-center justify-center">
+                <Scissors className="w-4 h-4" />
               </div>
-              <span className="text-[14px] font-semibold text-[#111827]">Atelier Cloud</span>
-            </div>
-            <h1 className="text-[24px] font-bold tracking-tight text-[#111827]">Iniciar sesión</h1>
-            <p className="text-[13px] text-[#5f6672]">Ingresa con tu cuenta de sucursal o superadmin.</p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-3.5">
-            <div>
-              <label htmlFor="login-email" className="block text-[12px] font-medium text-[#5f6672] mb-1">
-                Correo electrónico
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="superadmin@aura.test"
-                className="w-full h-11 px-3.5 rounded-xl border border-[#d1d5db] text-[14px] focus:outline-none focus:border-[#b8336a] focus:ring-2 focus:ring-[#b8336a]/15"
-              />
+              <div>
+                <div className="text-[15px] font-bold text-[#6b1d3e] leading-tight">Estudio Aura</div>
+                <div className="text-[10px] tracking-widest uppercase text-[#9d4e6d]">Atelier Cloud</div>
+              </div>
             </div>
 
-            <div>
-              <label htmlFor="login-pass" className="block text-[12px] font-medium text-[#5f6672] mb-1">
-                Contraseña
-              </label>
-              <input
-                id="login-pass"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full h-11 px-3.5 rounded-xl border border-[#d1d5db] text-[14px] focus:outline-none focus:border-[#b8336a] focus:ring-2 focus:ring-[#b8336a]/15"
-              />
-            </div>
-
-            <motion.button
-              whileTap={{ scale: 0.97 }}
-              type="submit"
-              disabled={loading}
-              className="w-full h-11 rounded-xl bg-[#111827] hover:bg-[#1f2937] text-white font-semibold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-            >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {loading ? 'Entrando...' : 'Entrar al panel'}
-            </motion.button>
-          </form>
-
-          <div className="mt-6 pt-4 border-t border-[#f2f2f2] flex items-center justify-between text-[12px]">
-            <Link to="/" className="font-medium text-[#b8336a] hover:underline">
-              ← Portal de reservas
+            <Link to="/" className="md:hidden text-[12px] font-semibold text-[#b8336a]">
+              Portal →
             </Link>
-            <button
-              type="button"
-              onClick={() => setMode('demo')}
-              className="md:hidden font-semibold text-[#111827] cursor-pointer"
-            >
-              Probar demo →
-            </button>
-          </div>
-        </div>
-
-        {/* RIGHT SLOT: Quick Demo Roles */}
-        <div
-          className={`p-7 md:p-10 flex flex-col justify-center transition-opacity duration-300 ${
-            !isLogin ? 'opacity-100 pointer-events-auto' : 'hidden md:flex md:opacity-0 md:pointer-events-none'
-          }`}
-        >
-          <div className="space-y-1 mb-5">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#fdf2f7] text-[#6b1d3e]">
-              <Sparkles className="w-3 h-3" /> Demo Instantánea
-            </span>
-            <h2 className="text-[24px] font-bold tracking-tight text-[#111827] pt-1">Acceso por Rol</h2>
-            <p className="text-[13px] text-[#5f6672]">
-              Entra con 1 clic para probar permisos, agenda, caja, wallet o superadmin.
-            </p>
           </div>
 
-          <div className="space-y-2.5">
-            {[
-              { label: 'Superadmin Global', desc: 'Agencias, planes, suplantación e IEC', email: 'superadmin@aura.test' },
-              { label: 'Admin Sucursal', desc: 'Agenda, inventario, comisiones y portal', email: 'admin@aura.test' },
-              { label: 'Caja / Recepción', desc: 'Cobros POS, tickets y confirmaciones', email: 'caja@aura.test' },
-              { label: 'Colaborador (Ana)', desc: 'Agenda propia, tiempos reales y wallet', email: 'ana@aura.test' },
-            ].map((demo) => (
-              <motion.button
-                key={demo.email}
-                whileTap={{ scale: 0.98 }}
-                type="button"
-                disabled={loading}
-                onClick={() => void quickLogin(demo.email)}
-                className="w-full text-left p-3.5 rounded-xl border border-[#e5e7eb] hover:border-[#b8336a] bg-[#f9fafb] hover:bg-[#fdf2f7]/50 flex items-center justify-between gap-3 cursor-pointer transition-colors"
-              >
-                <div>
-                  <div className="text-[13px] font-semibold text-[#111827]">{demo.label}</div>
-                  <div className="text-[11px] text-[#5f6672]">{demo.desc}</div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#b8336a] shrink-0" />
-              </motion.button>
-            ))}
+          {/* Center Illustration */}
+          <div className="my-4 md:my-0">
+            <SalonIllustration />
           </div>
-        </div>
 
-        {/* LIQUID OVERLAY PANEL THAT SWAPS SIDES (Desktop) */}
-        <motion.div
-          initial={false}
-          animate={{
-            x: isLogin ? '100%' : '0%',
-            borderTopLeftRadius: isLogin ? '96px' : '24px',
-            borderBottomLeftRadius: isLogin ? '64px' : '24px',
-            borderTopRightRadius: isLogin ? '24px' : '96px',
-            borderBottomRightRadius: isLogin ? '24px' : '64px',
-          }}
-          transition={{ type: 'spring', stiffness: 260, damping: 28, mass: 0.95 }}
-          className="hidden md:flex absolute inset-y-0 left-0 w-1/2 z-20 bg-[#b8336a] text-white p-10 flex-col justify-between overflow-hidden shadow-xl"
-        >
-          {/* Subtle organic liquid SVG blob backdrop */}
-          <motion.svg
-            viewBox="0 0 400 400"
-            animate={{ rotate: isLogin ? 0 : 180, scale: isLogin ? 1 : 1.12 }}
-            transition={{ type: 'spring', stiffness: 120, damping: 20 }}
-            className="absolute -right-24 -top-24 w-96 h-96 text-white/10 pointer-events-none"
+          <div className="hidden md:flex items-center justify-between text-[11px] text-[#9d4e6d]">
+            <span>© {new Date().getFullYear()} Atelier Cloud</span>
+            <Link to="/" className="font-semibold text-[#b8336a] hover:underline">
+              ← Ir al portal de reservas
+            </Link>
+          </div>
+
+          {/* Organic vertical wave divider into the right pastel-rose panel */}
+          <svg
+            viewBox="0 0 80 540"
+            preserveAspectRatio="none"
+            className="hidden md:block absolute top-0 -right-[1px] h-full w-16 text-[#d86b95] pointer-events-none"
           >
             <path
               fill="currentColor"
-              d="M326,253Q295,306,247,333Q199,360,141,337Q83,314,57,257Q31,200,61,145Q91,90,145,62Q199,34,255,61Q311,88,334,144Q357,200,326,253Z"
+              d="M36,0 C74,110 8,210 46,320 C78,415 20,480 42,540 L80,540 L80,0 Z"
             />
-          </motion.svg>
-          <motion.svg
-            viewBox="0 0 400 400"
-            animate={{ rotate: isLogin ? 0 : -120 }}
-            transition={{ type: 'spring', stiffness: 100, damping: 22 }}
-            className="absolute -left-20 -bottom-24 w-80 h-80 text-black/15 pointer-events-none"
-          >
-            <path
-              fill="currentColor"
-              d="M312,248Q277,296,227,328Q177,360,124,327Q71,294,54,237Q37,180,71,128Q105,76,162,55Q219,34,274,66Q329,98,338,149Q347,200,312,248Z"
-            />
-          </motion.svg>
+          </svg>
+        </div>
 
-          <div className="relative z-10 flex items-center gap-2 text-white/90 text-[13px] font-semibold">
-            <Sparkles className="w-4 h-4" />
-            SaaS Peluquerías & Bienestar
-          </div>
-
+        {/* RIGHT: Pastel Rose Form Panel */}
+        <div className="md:col-span-6 bg-[#d86b95] text-white p-7 md:p-10 flex flex-col justify-center relative">
           <AnimatePresence mode="wait">
-            {isLogin ? (
+            {mode === 'login' ? (
               <motion.div
-                key="overlay-login"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
+                key="login-panel"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
                 transition={springPresets.snappy}
-                className="relative z-10 space-y-4"
+                className="space-y-5 max-w-sm w-full mx-auto"
               >
-                <h2 className="text-[28px] font-bold leading-tight">¿Quieres probarlo al instante?</h2>
-                <p className="text-[14px] text-white/85 leading-relaxed">
-                  Cambia de lado para entrar con un solo clic como Superadmin, Admin, Caja o Colaborador.
-                </p>
-                <motion.button
-                  whileTap={{ scale: 0.96 }}
-                  type="button"
-                  onClick={() => setMode('demo')}
-                  className="h-11 px-6 rounded-xl bg-white text-[#6b1d3e] font-semibold text-[14px] inline-flex items-center gap-2 cursor-pointer shadow-sm"
-                >
-                  Ver accesos demo
-                  <ArrowRight className="w-4 h-4" />
-                </motion.button>
+                <div className="text-center md:text-left">
+                  <h1 className="text-[28px] font-bold tracking-tight">Iniciar sesión</h1>
+                  <p className="text-[12px] text-white/85 mt-0.5">Ingresa a tu agenda, caja y portal</p>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-3.5">
+                  <div>
+                    <label htmlFor="p-email" className="block text-[12px] font-medium text-white/90 mb-1">
+                      Correo electrónico
+                    </label>
+                    <input
+                      id="p-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="superadmin@aura.test"
+                      className="w-full h-11 px-4 rounded-full border border-white/55 bg-white/15 text-white placeholder:text-white/65 text-[14px] focus:outline-none focus:bg-white/25 focus:border-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="p-pass" className="block text-[12px] font-medium text-white/90 mb-1">
+                      Contraseña
+                    </label>
+                    <input
+                      id="p-pass"
+                      type="password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full h-11 px-4 rounded-full border border-white/55 bg-white/15 text-white placeholder:text-white/65 text-[14px] focus:outline-none focus:bg-white/25 focus:border-white"
+                    />
+                  </div>
+
+                  <motion.button
+                    whileTap={{ scale: 0.97 }}
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-11 rounded-full bg-[#fce7f3] hover:bg-white text-[#6b1d3e] font-bold text-[14px] inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-60 transition-colors"
+                  >
+                    {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {loading ? 'Entrando...' : 'Entrar'}
+                  </motion.button>
+                </form>
+
+                <div className="pt-2 text-center text-[12px] text-white/90">
+                  ¿Quieres probar rápido?{' '}
+                  <button
+                    type="button"
+                    onClick={() => setMode('demo')}
+                    className="font-bold underline underline-offset-2 hover:text-white cursor-pointer"
+                  >
+                    Ver accesos demo
+                  </button>
+                </div>
               </motion.div>
             ) : (
               <motion.div
-                key="overlay-demo"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
+                key="demo-panel"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
                 transition={springPresets.snappy}
-                className="relative z-10 space-y-4"
+                className="space-y-4 max-w-sm w-full mx-auto"
               >
-                <h2 className="text-[28px] font-bold leading-tight">¿Ya tienes tu cuenta?</h2>
-                <p className="text-[14px] text-white/85 leading-relaxed">
-                  Regresa al formulario para ingresar con tu correo y contraseña asignados.
-                </p>
-                <motion.button
-                  whileTap={{ scale: 0.96 }}
-                  type="button"
-                  onClick={() => setMode('login')}
-                  className="h-11 px-6 rounded-xl bg-white text-[#6b1d3e] font-semibold text-[14px] inline-flex items-center gap-2 cursor-pointer shadow-sm"
-                >
-                  Ir a iniciar sesión
-                  <ArrowRight className="w-4 h-4" />
-                </motion.button>
+                <div>
+                  <h2 className="text-[24px] font-bold tracking-tight">Acceso Demo (1 clic)</h2>
+                  <p className="text-[12px] text-white/85">Elige un rol para probar el sistema</p>
+                </div>
+
+                <div className="space-y-2">
+                  {[
+                    { label: 'Superadmin Global', desc: 'Agencias, planes y suplantación', email: 'superadmin@aura.test' },
+                    { label: 'Admin Sucursal', desc: 'Agenda, inventario y portal', email: 'admin@aura.test' },
+                    { label: 'Caja / Recepción', desc: 'Cobros POS y tickets', email: 'caja@aura.test' },
+                    { label: 'Colaborador (Ana)', desc: 'Agenda propia y wallet', email: 'ana@aura.test' },
+                  ].map((demo) => (
+                    <motion.button
+                      key={demo.email}
+                      whileTap={{ scale: 0.98 }}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => void quickLogin(demo.email)}
+                      className="w-full text-left px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/35 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                    >
+                      <div>
+                        <div className="text-[13px] font-semibold">{demo.label}</div>
+                        <div className="text-[11px] text-white/80">{demo.desc}</div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </motion.button>
+                  ))}
+                </div>
+
+                <div className="text-center text-[12px] text-white/90 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setMode('login')}
+                    className="font-bold underline underline-offset-2 hover:text-white cursor-pointer"
+                  >
+                    ← Volver a iniciar sesión
+                  </button>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
-
-          <div className="relative z-10 text-[12px] text-white/75">
-            Estudio Aura · Atelier Cloud
-          </div>
-        </motion.div>
-      </div>
+        </div>
+      </motion.div>
     </div>
   );
 }
