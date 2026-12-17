@@ -43,6 +43,20 @@ export default function KanbanCrmPage() {
   });
   const [notesModal, setNotesModal] = useState<any>(null);
   const [apptDetail, setApptDetail] = useState<any>(null);
+  const [services, setServices] = useState<any[]>([]);
+  const [professionals, setProfessionals] = useState<any[]>([]);
+  const [walkInModal, setWalkInModal] = useState(false);
+  const [walkInMode, setWalkInMode] = useState<'new' | 'existing'>('new');
+  const [walkInForm, setWalkInForm] = useState({
+    customer_id: '',
+    first_name: '',
+    last_name: '',
+    phone: '',
+    service_id: '',
+    professional_id: '',
+    status: 'in_progress',
+    notes: '',
+  });
 
   const loadData = useCallback(async () => {
     try {
@@ -51,7 +65,15 @@ export default function KanbanCrmPage() {
         api<any>('/crm/kanban'),
       ]);
       setAppointments(agendaRes.appointments || []);
+      setServices(agendaRes.services || []);
+      setProfessionals(agendaRes.professionals || []);
       setCustomers(crmRes.customers || []);
+      setWalkInForm((p) => ({
+        ...p,
+        service_id: p.service_id || String(agendaRes.services?.[0]?.id || ''),
+        professional_id: p.professional_id || String(agendaRes.professionals?.[0]?.id || ''),
+        customer_id: p.customer_id || String(crmRes.customers?.[0]?.id || ''),
+      }));
     } catch (err: any) {
       toast.error(err.message);
     }
@@ -135,6 +157,32 @@ export default function KanbanCrmPage() {
     setNotesModal(null);
   };
 
+  const createWalkIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        customer_id: walkInMode === 'existing' ? Number(walkInForm.customer_id) : null,
+        first_name: walkInMode === 'new' ? walkInForm.first_name : null,
+        last_name: walkInMode === 'new' ? walkInForm.last_name : null,
+        phone: walkInMode === 'new' ? walkInForm.phone : null,
+        service_id: Number(walkInForm.service_id),
+        professional_id: Number(walkInForm.professional_id),
+        status: walkInForm.status,
+        notes: walkInForm.notes,
+      };
+      const res = await api<{ message: string }>('/appointments/walk-in', {
+        method: 'POST',
+        body: payload,
+      });
+      toast.success(res.message);
+      setWalkInModal(false);
+      setWalkInForm((p) => ({ ...p, first_name: '', last_name: '', phone: '', notes: '' }));
+      await loadData();
+    } catch (err: any) {
+      toast.error(err.message || 'No se pudo registrar la atención');
+    }
+  };
+
   const filteredCustomers = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return customers;
@@ -196,15 +244,25 @@ export default function KanbanCrmPage() {
           </div>
 
           {board === 'attention' ? (
-            <div className="relative">
-              <Calendar className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--theme-text-muted)' }} />
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="h-9 pl-8 pr-3 rounded-xl border text-[12px] font-medium tabular-nums"
-                style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Calendar className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--theme-text-muted)' }} />
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="h-9 pl-8 pr-3 rounded-xl border text-[12px] font-medium tabular-nums"
+                  style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setWalkInModal(true)}
+                className="h-9 px-3.5 rounded-xl text-[12px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                style={{ backgroundColor: 'var(--theme-primary-dark)' }}
+              >
+                <Plus className="w-4 h-4" /> Walk-in (Sin cita)
+              </button>
             </div>
           ) : (
             <button
@@ -477,6 +535,64 @@ export default function KanbanCrmPage() {
           </div>
         </div>
       )}
+
+      {/* Walk-in Instant Client Modal */}
+      <BottomSheet open={walkInModal} onClose={() => setWalkInModal(false)} title="Atención inmediata (Sin cita)" subtitle="Registra al cliente en el momento y envíalo al tablero">
+        <form onSubmit={createWalkIn} className="space-y-3">
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+            <button
+              type="button"
+              onClick={() => setWalkInMode('new')}
+              className="h-8 rounded-lg text-[12px] font-semibold cursor-pointer"
+              style={walkInMode === 'new' ? { backgroundColor: 'var(--theme-primary-dark)', color: '#ffffff' } : { color: 'var(--theme-text-muted)' }}
+            >
+              Cliente nuevo
+            </button>
+            <button
+              type="button"
+              onClick={() => setWalkInMode('existing')}
+              className="h-8 rounded-lg text-[12px] font-semibold cursor-pointer"
+              style={walkInMode === 'existing' ? { backgroundColor: 'var(--theme-primary-dark)', color: '#ffffff' } : { color: 'var(--theme-text-muted)' }}
+            >
+              Cliente existente
+            </button>
+          </div>
+
+          {walkInMode === 'new' ? (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" required placeholder="Nombre *" value={walkInForm.first_name} onChange={(e) => setWalkInForm({ ...walkInForm, first_name: e.target.value })} className="h-10 px-3 rounded-xl border text-[13px]" />
+                <input type="text" placeholder="Apellido" value={walkInForm.last_name} onChange={(e) => setWalkInForm({ ...walkInForm, last_name: e.target.value })} className="h-10 px-3 rounded-xl border text-[13px]" />
+              </div>
+              <input type="tel" placeholder="Teléfono (opcional)" value={walkInForm.phone} onChange={(e) => setWalkInForm({ ...walkInForm, phone: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[13px]" />
+            </div>
+          ) : (
+            <select value={walkInForm.customer_id} onChange={(e) => setWalkInForm({ ...walkInForm, customer_id: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[13px]">
+              {customers.map((c) => <option key={c.id} value={c.id}>{c.full_name} {c.phone ? `· ${c.phone}` : ''}</option>)}
+            </select>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <select value={walkInForm.service_id} onChange={(e) => setWalkInForm({ ...walkInForm, service_id: e.target.value })} className="h-10 px-3 rounded-xl border text-[13px]">
+              {services.map((s) => <option key={s.id} value={s.id}>{s.name} · {formatMoney(s.price_cents)}</option>)}
+            </select>
+            <select value={walkInForm.professional_id} onChange={(e) => setWalkInForm({ ...walkInForm, professional_id: e.target.value })} className="h-10 px-3 rounded-xl border text-[13px]">
+              {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </div>
+
+          <select value={walkInForm.status} onChange={(e) => setWalkInForm({ ...walkInForm, status: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[13px]">
+            <option value="in_progress">Pasar directo a: En Atención</option>
+            <option value="confirmed">Dejar en: En Espera</option>
+          </select>
+
+          <input type="text" placeholder="Motivo o nota rápida (ej. viene por corte express)" value={walkInForm.notes} onChange={(e) => setWalkInForm({ ...walkInForm, notes: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[13px]" />
+
+          <button type="submit" className="w-full h-11 rounded-xl text-white font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-primary-dark)' }}>
+            Registrar y atender ahora
+          </button>
+        </form>
+      </BottomSheet>
 
       {/* New Lead BottomSheet */}
       <BottomSheet open={leadModal} onClose={() => setLeadModal(false)} title="Nuevo Lead en CRM">
