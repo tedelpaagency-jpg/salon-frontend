@@ -57,3 +57,30 @@ export async function api<T = any>(
   }
   return data as T;
 }
+
+export async function uploadImage(
+  file: File,
+  folder: 'avatars' | 'sessions' | 'branding' | 'portal' = 'portal'
+): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('folder', folder);
+
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const agencyId = getImpersonatedAgencyId();
+  if (agencyId) headers['X-Agency-Id'] = agencyId;
+
+  const res = await fetch(`${API_URL}/upload`, {
+    method: 'POST',
+    headers,
+    body: formData,
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.url) {
+    throw new Error(data.message || 'No se pudo subir la imagen');
+  }
+  return data.url as string;
+}

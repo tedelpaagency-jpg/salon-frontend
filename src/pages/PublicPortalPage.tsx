@@ -89,7 +89,16 @@ export default function PublicPortalPage() {
     if (data?.site?.theme_id) {
       setThemeId(data.site.theme_id);
     }
-  }, [data?.site?.theme_id]);
+    if (data?.site?.favicon_url) {
+      let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.head.appendChild(link);
+      }
+      link.href = data.site.favicon_url;
+    }
+  }, [data?.site?.theme_id, data?.site?.favicon_url]);
 
   if (!data) {
     return <div className="min-h-dvh flex items-center justify-center text-[14px] text-[#5f6672]">Cargando portal...</div>;
@@ -183,9 +192,15 @@ export default function PublicPortalPage() {
             <a href="#contactanos" className="hover:opacity-80">Contáctanos</a>
           </nav>
 
-          <a href="#inicio" className="text-[20px] font-bold tracking-tight lowercase flex items-baseline">
-            <span>{agency.name}</span>
-            <span style={{ color: brandColor }}>.</span>
+          <a href="#inicio" className="text-[20px] font-bold tracking-tight lowercase flex items-center gap-2">
+            {site?.logo_url ? (
+              <img src={site.logo_url} alt={agency.name} className="h-8 max-w-[140px] object-contain" />
+            ) : (
+              <>
+                <span>{agency.name}</span>
+                <span style={{ color: brandColor }}>.</span>
+              </>
+            )}
           </a>
 
           <div className="flex items-center gap-2">
@@ -574,12 +589,16 @@ export default function PublicPortalPage() {
                 className="border rounded-2xl p-4 flex items-center gap-3"
                 style={{ backgroundColor: theme.surface, borderColor: theme.border }}
               >
-                <div
-                  className="w-10 h-10 rounded-full font-bold text-xs flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: theme.surfaceSoft, color: theme.primaryDeep }}
-                >
-                  {prof.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('')}
-                </div>
+                {prof.avatar_url ? (
+                  <img src={prof.avatar_url} alt={prof.name} className="w-10 h-10 rounded-full object-cover shrink-0 border" style={{ borderColor: theme.border }} />
+                ) : (
+                  <div
+                    className="w-10 h-10 rounded-full font-bold text-xs flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: theme.surfaceSoft, color: theme.primaryDeep }}
+                  >
+                    {prof.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('')}
+                  </div>
+                )}
                 <div className="min-w-0">
                   <div className="text-[13px] font-semibold truncate">{prof.name}</div>
                   <div className="text-[11px] truncate" style={{ color: theme.textMuted }}>{prof.specialty || 'Especialista'}</div>

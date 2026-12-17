@@ -1,11 +1,11 @@
 import { motion } from 'framer-motion';
-import { Building2, Check, Clock3, Globe, Loader2, Lock, Palette, Plus, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
+import { Building2, Camera, Check, Clock3, Globe, Loader2, Lock, Palette, Plus, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
-import { api } from '@/lib/api';
+import { api, uploadImage } from '@/lib/api';
 import { roleLabels, springPresets } from '@/lib/format';
 import { isSoundMuted, playNotificationSound, setSoundMuted } from '@/lib/sound';
 import OperationsPage from '@/pages/OperationsPage';
@@ -36,6 +36,7 @@ export default function ConfiguracionPage() {
     password: 'password',
     role: 'receptionist',
     specialty: '',
+    avatar_url: '',
   });
 
   const canAdmin = user ? ['branch_superadmin', 'branch_admin'].includes(user.role) : false;
@@ -112,10 +113,22 @@ export default function ConfiguracionPage() {
       });
       toast.success(res.message);
       setStaffModal(false);
-      setStaffForm({ name: '', email: '', password: 'password', role: 'receptionist', specialty: '' });
+      setStaffForm({ name: '', email: '', password: 'password', role: 'receptionist', specialty: '', avatar_url: '' });
       await loadStaff();
     } catch (err: any) {
       toast.error(err.message || 'No se pudo crear el usuario');
+    }
+  };
+
+  const handleUploadStaffPhoto = async (memberId: number, file: File) => {
+    try {
+      const url = await uploadImage(file, 'avatars');
+      await api(`/agency/staff/${memberId}/avatar`, { method: 'POST', body: { avatar_url: url } });
+      toast.success('Foto actualizada');
+      await loadStaff();
+      await refresh();
+    } catch (err: any) {
+      toast.error(err.message || 'No se pudo subir la foto');
     }
   };
 
@@ -355,15 +368,33 @@ export default function ConfiguracionPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {staff.map((m) => (
-              <div key={m.id} className="rounded-xl border p-4 space-y-1.5" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+              <div key={m.id} className="rounded-xl border p-4 space-y-2.5" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[14px] font-bold truncate" style={{ color: 'var(--theme-text)' }}>{m.name}</span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {m.avatar_url ? (
+                      <img src={m.avatar_url} alt={m.name} className="w-10 h-10 rounded-full object-cover border shrink-0" style={{ borderColor: 'var(--theme-border)' }} />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full font-bold text-xs flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--theme-surface)', color: 'var(--theme-primary-deep)' }}>
+                        {m.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('').toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <span className="text-[14px] font-bold truncate block" style={{ color: 'var(--theme-text)' }}>{m.name}</span>
+                      <span className="text-[11px] truncate block" style={{ color: 'var(--theme-text-muted)' }}>{m.email}</span>
+                    </div>
+                  </div>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0" style={{ backgroundColor: 'var(--theme-surface)', color: 'var(--theme-primary-deep)' }}>
                     {roleLabels[m.role] || m.role}
                   </span>
                 </div>
-                <p className="text-[12px] truncate" style={{ color: 'var(--theme-text-muted)' }}>{m.email}</p>
-                {m.specialty && <div className="text-[11px]" style={{ color: 'var(--theme-primary-deep)' }}>{m.specialty}</div>}
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-[11px] truncate" style={{ color: 'var(--theme-primary-deep)' }}>{m.specialty || 'Sin especialidad'}</span>
+                  <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold cursor-pointer shrink-0" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-dark)' }}>
+                    <Camera className="w-3 h-3" /> Foto
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleUploadStaffPhoto(m.id, f); }} />
+                  </label>
+                </div>
               </div>
             ))}
           </div>
@@ -388,6 +419,28 @@ export default function ConfiguracionPage() {
             <input type="password" placeholder="Contraseña (default: password)" value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} className="h-10 px-3 rounded-xl border text-[13px]" />
           </div>
           <input type="text" placeholder="Especialidad o puesto (ej. Recepción y Citas)" value={staffForm.specialty} onChange={(e) => setStaffForm({ ...staffForm, specialty: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[14px]" />
+          <div className="flex items-center gap-3">
+            {staffForm.avatar_url && <img src={staffForm.avatar_url} alt="Avatar" className="w-10 h-10 rounded-full object-cover border" />}
+            <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-[12px] font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+              <Camera className="w-3.5 h-3.5" /> Subir foto del agente
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  try {
+                    const url = await uploadImage(f, 'avatars');
+                    setStaffForm((p) => ({ ...p, avatar_url: url }));
+                    toast.success('Foto lista');
+                  } catch (err: any) {
+                    toast.error(err.message);
+                  }
+                }}
+              />
+            </label>
+          </div>
           <button type="submit" className="w-full h-11 rounded-xl text-white font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-primary-dark)' }}>
             Crear usuario
           </button>

@@ -1,10 +1,10 @@
-import { Calendar, CheckCircle2, ClipboardList, Package, Plus, Search, Sparkles, UserCheck } from 'lucide-react';
+import { Calendar, Camera, CheckCircle2, ClipboardList, Package, Plus, Search, Sparkles, UserCheck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useAuth } from '@/context/AuthContext';
-import { api } from '@/lib/api';
+import { api, uploadImage } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 
 export default function SpaTreatmentsPage() {
@@ -51,6 +51,7 @@ export default function SpaTreatmentsPage() {
     billing_status: 'send_to_pos' as 'send_to_pos' | 'pay_at_end',
   });
   const [sessionExtras, setSessionExtras] = useState<{ item_type: 'product' | 'service'; item_id: number; item_name: string; quantity: number; unit_price_cents: number }[]>([]);
+  const [sessionImages, setSessionImages] = useState<string[]>([]);
   const [extraType, setExtraType] = useState<'product' | 'service'>('product');
   const [extraItemId, setExtraItemId] = useState('');
 
@@ -158,6 +159,7 @@ export default function SpaTreatmentsPage() {
         body: {
           performed_by_user_id: consumeForm.performed_by_user_id ? Number(consumeForm.performed_by_user_id) : null,
           clinical_notes: consumeForm.clinical_notes,
+          images: sessionImages,
           next_recommended_date: consumeForm.next_recommended_date || null,
           extra_items: sessionExtras,
           billing_status: sessionExtras.length > 0 ? consumeForm.billing_status : 'none',
@@ -167,6 +169,7 @@ export default function SpaTreatmentsPage() {
       setConsumeTarget(null);
       setConsumeForm((p) => ({ ...p, clinical_notes: '', next_recommended_date: '' }));
       setSessionExtras([]);
+      setSessionImages([]);
       await load();
     } catch (err: any) {
       toast.error(err.message);
@@ -574,6 +577,48 @@ export default function SpaTreatmentsPage() {
               <input type="date" value={consumeForm.next_recommended_date} onChange={(e) => setConsumeForm({ ...consumeForm, next_recommended_date: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[13px]" />
             </div>
 
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-[12px] font-medium" style={{ color: 'var(--theme-text-muted)' }}>Fotos de la sesión (Antes / Después)</label>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-dark)' }}>
+                  <Camera className="w-3.5 h-3.5" /> Subir foto
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []);
+                      for (const f of files) {
+                        try {
+                          const url = await uploadImage(f, 'sessions');
+                          setSessionImages((p) => [...p, url]);
+                        } catch (err: any) {
+                          toast.error(err.message);
+                        }
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+              {sessionImages.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {sessionImages.map((url, idx) => (
+                    <div key={idx} className="relative w-16 h-16 rounded-xl overflow-hidden border">
+                      <img src={url} alt={`Sesión ${idx + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setSessionImages((p) => p.filter((_, i) => i !== idx))}
+                        className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white text-[10px] flex items-center justify-center cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <div className="rounded-xl border p-3 space-y-2" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
               <div className="text-[12px] font-semibold" style={{ color: 'var(--theme-text)' }}>
                 ¿Agregar producto o servicio extra en esta sesión?
@@ -656,6 +701,15 @@ export default function SpaTreatmentsPage() {
                       <UserCheck className="w-3.5 h-3.5" /> {s.performer?.name || 'Especialista'}
                     </div>
                     {s.clinical_notes && <p className="text-[12px]">{s.clinical_notes}</p>}
+                    {(s.images || []).length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {s.images.map((url: string, idx: number) => (
+                          <a key={idx} href={url} target="_blank" rel="noreferrer" className="w-16 h-16 rounded-xl overflow-hidden border block">
+                            <img src={url} alt={`Evidencia ${idx + 1}`} className="w-full h-full object-cover" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
                     {(s.extra_items || []).length > 0 && (
                       <div className="pt-1.5 border-t text-[11px] space-y-1" style={{ borderColor: 'var(--theme-border)' }}>
                         <div className="flex items-center justify-between font-semibold">

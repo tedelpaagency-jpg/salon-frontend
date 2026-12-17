@@ -1,14 +1,14 @@
-import { ExternalLink, Plus } from 'lucide-react';
+import { ExternalLink, Plus, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useAuth } from '@/context/AuthContext';
-import { api } from '@/lib/api';
+import { api, uploadImage } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 
 export default function PortalAdminPage() {
-  const { impersonating } = useAuth();
+  const { impersonating, refresh } = useAuth();
   const [data, setData] = useState<any>(null);
   const [tab, setTab] = useState<'home' | 'catalog' | 'about' | 'contact' | 'domain'>('home');
   const [siteForm, setSiteForm] = useState<any>({});
@@ -45,6 +45,19 @@ export default function PortalAdminPage() {
       const res = await api<{ message: string }>('/portal-admin/site', { method: 'POST', body: siteForm });
       toast.success(res.message);
       await load();
+      await refresh();
+    } catch (err: any) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleUploadBrandFile = async (e: React.ChangeEvent<HTMLInputElement>, field: 'logo_url' | 'favicon_url' | 'hero_image_url') => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const url = await uploadImage(file, 'branding');
+      setSiteForm((p: any) => ({ ...p, [field]: url }));
+      toast.success('Imagen subida. Haz clic en Guardar para aplicar.');
     } catch (err: any) {
       toast.error(err.message);
     }
@@ -160,6 +173,27 @@ export default function PortalAdminPage() {
               <input type="text" value={siteForm.hero_title || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_title: e.target.value })} placeholder="Título principal" className="w-full h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
               <textarea rows={3} value={siteForm.hero_subtitle || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_subtitle: e.target.value })} placeholder="Subtítulo" className="w-full p-3 rounded-lg border border-[#d1d5db] text-[14px]" />
               <input type="text" value={siteForm.hero_image_url || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_image_url: e.target.value })} placeholder="URL de imagen del banner (ej. /images/demo/hero-salon.jpg)" className="w-full h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="rounded-xl border border-[#e5e7eb] p-3 space-y-2">
+                  <div className="text-[12px] font-semibold">Logo del negocio</div>
+                  {siteForm.logo_url && <img src={siteForm.logo_url} alt="Logo" className="h-10 object-contain rounded" />}
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e7eb] text-[12px] font-medium cursor-pointer bg-[#f9fafb]">
+                    <Upload className="w-3.5 h-3.5" /> Subir logo
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => void handleUploadBrandFile(e, 'logo_url')} />
+                  </label>
+                </div>
+
+                <div className="rounded-xl border border-[#e5e7eb] p-3 space-y-2">
+                  <div className="text-[12px] font-semibold">Favicon del navegador</div>
+                  {siteForm.favicon_url && <img src={siteForm.favicon_url} alt="Favicon" className="w-8 h-8 object-contain rounded" />}
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e5e7eb] text-[12px] font-medium cursor-pointer bg-[#f9fafb]">
+                    <Upload className="w-3.5 h-3.5" /> Subir favicon
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => void handleUploadBrandFile(e, 'favicon_url')} />
+                  </label>
+                </div>
+              </div>
+
               <div className="flex items-center gap-2">
                 <input type="color" value={siteForm.primary_color || '#b8336a'} onChange={(e) => setSiteForm({ ...siteForm, primary_color: e.target.value })} className="w-10 h-10 rounded-lg border border-[#d1d5db]" />
                 <span className="text-[13px] text-[#5f6672]">Color de marca</span>

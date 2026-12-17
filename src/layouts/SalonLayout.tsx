@@ -122,6 +122,17 @@ export default function SalonLayout() {
   }, [user?.agency?.theme_id]);
 
   useEffect(() => {
+    if (!user?.agency?.favicon_url) return;
+    let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = user.agency.favicon_url;
+  }, [user?.agency?.favicon_url]);
+
+  useEffect(() => {
     if (!user?.agency_id) return;
     const echo = createEchoClient();
     if (!echo) return;
@@ -214,10 +225,14 @@ export default function SalonLayout() {
           <Link
             to="/agenda"
             title={user.agency?.name || 'Estudio Aura'}
-            className="w-10 h-10 rounded-2xl text-white flex items-center justify-center font-bold text-xs shadow-sm"
-            style={{ backgroundColor: 'var(--theme-primary-dark)' }}
+            className="w-10 h-10 rounded-2xl text-white flex items-center justify-center font-bold text-xs shadow-sm overflow-hidden"
+            style={{ backgroundColor: user.agency?.logo_url ? 'var(--theme-surface)' : 'var(--theme-primary-dark)' }}
           >
-            {user.agency?.name?.slice(0, 2).toUpperCase() || 'EA'}
+            {user.agency?.logo_url ? (
+              <img src={user.agency.logo_url} alt={user.agency.name} className="w-full h-full object-cover" />
+            ) : (
+              user.agency?.name?.slice(0, 2).toUpperCase() || 'EA'
+            )}
           </Link>
 
           <Link
@@ -306,10 +321,14 @@ export default function SalonLayout() {
             type="button"
             onClick={() => void handleLogout()}
             title={`${user.name} (${roleLabels[user.role] || user.role}) · Cerrar sesión`}
-            className="group relative w-10 h-10 rounded-full border font-bold text-xs flex items-center justify-center shadow-2xs cursor-pointer"
+            className="group relative w-10 h-10 rounded-full border font-bold text-xs flex items-center justify-center shadow-2xs cursor-pointer overflow-hidden"
             style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-deep)' }}
           >
-            <span className="group-hover:hidden">{initials}</span>
+            {user.avatar_url ? (
+              <img src={user.avatar_url} alt={user.name} className="w-full h-full object-cover group-hover:hidden" />
+            ) : (
+              <span className="group-hover:hidden">{initials}</span>
+            )}
             <LogOut className="w-4 h-4 hidden group-hover:block text-[#c4242a]" />
           </button>
         </div>

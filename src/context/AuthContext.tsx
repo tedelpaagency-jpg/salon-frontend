@@ -22,12 +22,15 @@ export interface User {
   role: string;
   specialty?: string;
   agency_id: number;
+  avatar_url?: string | null;
   agency?: {
     id: number;
     name: string;
     slug: string;
     booking_hold_minutes: number;
     theme_id?: string;
+    logo_url?: string | null;
+    favicon_url?: string | null;
   };
 }
 
