@@ -3,6 +3,8 @@ import {
   ArrowLeft,
   Calendar,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Droplets,
   HeartHandshake,
@@ -16,7 +18,7 @@ import {
   Sparkles,
   UserCheck,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
@@ -34,6 +36,14 @@ export default function PublicPortalPage() {
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('all');
+  const servicesCarouselRef = useRef<HTMLDivElement>(null);
+  const productsCarouselRef = useRef<HTMLDivElement>(null);
+
+  const scrollCarousel = (ref: React.RefObject<HTMLDivElement | null>, dir: -1 | 1) => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * el.clientWidth, behavior: 'smooth' });
+  };
 
   const today = new Date().toISOString().split('T')[0];
   const [form, setForm] = useState({
@@ -614,7 +624,7 @@ export default function PublicPortalPage() {
             </div>
           </div>
 
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 md:grid md:grid-cols-2 md:gap-5">
+          <div ref={servicesCarouselRef} className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 md:grid md:grid-cols-2 md:gap-5">
             {filteredServices.map((svc: any) => (
               <div
                 key={svc.id}
@@ -650,6 +660,28 @@ export default function PublicPortalPage() {
               </div>
             ))}
           </div>
+
+          <div className="flex md:hidden items-center justify-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => scrollCarousel(servicesCarouselRef, -1)}
+              aria-label="Servicios anteriores"
+              className="w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer shadow-2xs"
+              style={{ backgroundColor: theme.surface, borderColor: theme.border, color: theme.primaryDeep }}
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="text-[11px] font-medium" style={{ color: theme.textMuted }}>Desliza o usa las flechas</span>
+            <button
+              type="button"
+              onClick={() => scrollCarousel(servicesCarouselRef, 1)}
+              aria-label="Siguientes servicios"
+              className="w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer shadow-2xs"
+              style={{ backgroundColor: theme.surface, borderColor: theme.border, color: theme.primaryDeep }}
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </section>
       )}
 
@@ -661,7 +693,7 @@ export default function PublicPortalPage() {
               <h2 className="text-[26px] font-bold tracking-tight">Elige tu Cuidado Ideal</h2>
               <p className="text-[13px]" style={{ color: theme.textMuted }}>Productos disponibles en recepción y durante tu cita.</p>
             </div>
-            <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
+            <div ref={productsCarouselRef} className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
               {products.map((p: any) => (
                 <div
                   key={p.id}
@@ -679,6 +711,28 @@ export default function PublicPortalPage() {
                   </div>
                 </div>
               ))}
+            </div>
+
+            <div className="flex sm:hidden items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => scrollCarousel(productsCarouselRef, -1)}
+                aria-label="Productos anteriores"
+                className="w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer shadow-2xs"
+                style={{ backgroundColor: theme.surface, borderColor: theme.border, color: theme.primaryDeep }}
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="text-[11px] font-medium" style={{ color: theme.textMuted }}>Desliza o usa las flechas</span>
+              <button
+                type="button"
+                onClick={() => scrollCarousel(productsCarouselRef, 1)}
+                aria-label="Siguientes productos"
+                className="w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer shadow-2xs"
+                style={{ backgroundColor: theme.surface, borderColor: theme.border, color: theme.primaryDeep }}
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </section>
