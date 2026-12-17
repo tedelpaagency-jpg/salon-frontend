@@ -1,34 +1,48 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BACKEND_DIR="${BACKEND_DIR:-/var/www/salon/backend}"
-FRONTEND_DIR="${FRONTEND_DIR:-/var/www/salon/frontend}"
-
-if [ ! -d "$BACKEND_DIR" ] && [ -d "$(dirname "$0")/../salon-backend" ]; then
-  BACKEND_DIR="$(cd "$(dirname "$0")/../salon-backend" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -d "$SCRIPT_DIR/backend" ] && [ -d "$SCRIPT_DIR/frontend" ]; then
+  ROOT_DIR="$SCRIPT_DIR"
+elif [ -d "$SCRIPT_DIR/../backend" ] && [ -d "$SCRIPT_DIR/../frontend" ]; then
+  ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+else
+  ROOT_DIR="/var/www/salon"
 fi
-if [ ! -d "$FRONTEND_DIR" ] && [ -d "$(dirname "$0")" ]; then
-  FRONTEND_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+echo "=========================================="
+echo " Deploy Salon / Atenea (Backend + Frontend)"
+echo "=========================================="
+
+# 1. Actualizar repositorios (si aplica)
+if [ "${1:-}" != "--no-pull" ]; then
+  echo "[1/4] Actualizando codigo desde Git..."
+  if [ -d "$ROOT_DIR/backend/.git" ]; then
+    git -C "$ROOT_DIR/backend" pull --ff-only
+  fi
+  if [ -d "$ROOT_DIR/frontend/.git" ]; then
+    git -C "$ROOT_DIR/frontend" pull --ff-only
+  fi
 fi
 
-echo "========================================="
-echo "🚀 1/2 Desplegando Backend ($BACKEND_DIR)"
-echo "========================================="
-cd "$BACKEND_DIR"
-git pull origin main
-docker compose up -d --build
-sleep 3
-docker exec salon_backend php artisan migrate --force || true
-
-echo "========================================="
-echo "🎨 2/2 Desplegando Frontend ($FRONTEND_DIR)"
-echo "========================================="
-cd "$FRONTEND_DIR"
-git pull origin main
+# 2. Rebuild y arranque del Backend
+echo "[2/4] Reconstruyendo y levantando backend..."
+cd "$ROOT_DIR/backend"
 docker compose up -d --build
 
-echo "🧹 Limpiando imágenes huérfanas..."
-docker image prune -f >/dev/null 2>&1 || true
+# 3. Ejecutar migraciones y limpiar caches en el contenedor del backend
+echo "[3/4] Ejecutando migraciones automaticas en salon_backend..."
+docker exec salon_backend php artisan migrate --force
+docker exec salon_backend php artisan optimize:clear
+docker exec salon_backend php artisan config:cache
+docker exec salon_backend php artisan route:cache
+docker exec salon_backend php artisan view:cache
 
-echo "✅ Todo desplegado correctamente (Backend + Frontend):"
-docker ps --filter "name=salon_" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+# 4. Rebuild y arranque del Frontend
+echo "[4/4] Reconstruyendo y levantando frontend..."
+cd "$ROOT_DIR/frontend"
+docker compose up -d --build
+
+echo "=========================================="
+echo " Deploy y migraciones completados!"
+echo "=========================================="
