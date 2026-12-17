@@ -38,10 +38,13 @@ export default function SalonLayout() {
     if (!echo) return;
 
     const channel = echo.private(`agency.${user.agency_id}`);
-    channel.listen('.salon.event', (payload: { type: string; title: string; message: string }) => {
+    channel.listen('.salon.event', (payload: { type: string; title: string; message: string; actorUserId?: number | null }) => {
+      window.dispatchEvent(new CustomEvent('salon:realtime', { detail: payload }));
+      if (payload.actorUserId && payload.actorUserId === user.id) {
+        return;
+      }
       playNotificationSound();
       toast.info(payload.title, { description: payload.message });
-      window.dispatchEvent(new CustomEvent('salon:realtime', { detail: payload }));
     });
 
     return () => {
