@@ -173,6 +173,15 @@ export default function PublicPortalPage() {
                 ))}
               </div>
             )}
+
+            <div className="rounded-2xl overflow-hidden border border-[#e5e7eb] bg-white aspect-[16/9]">
+              <img
+                src={site?.hero_image_url || '/images/demo/hero-salon.jpg'}
+                alt={agency.name}
+                className="w-full h-full object-cover"
+                decoding="async"
+              />
+            </div>
           </div>
 
           <div id="booking-card" className="lg:col-span-5 bg-white border border-[#e5e7eb] rounded-2xl overflow-hidden">
@@ -237,7 +246,12 @@ export default function PublicPortalPage() {
                             className="w-full text-left border border-[#e5e7eb] hover:border-[#b8336a]/60 rounded-xl p-3 flex items-center justify-between gap-2 cursor-pointer"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="w-2 h-8 rounded-full shrink-0" style={{ backgroundColor: svc.color_hex }} />
+                              <img
+                                src={svc.image_url || '/images/demo/service-hair.jpg'}
+                                alt={svc.name}
+                                className="w-10 h-10 rounded-lg object-cover shrink-0 border border-[#e5e7eb]"
+                                loading="lazy"
+                              />
                               <div className="min-w-0">
                                 <div className="text-[13px] font-semibold truncate">{svc.name}</div>
                                 <div className="text-[11px] text-[#5f6672] tabular-nums">{svc.duration_minutes} min</div>
@@ -361,21 +375,31 @@ export default function PublicPortalPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {categories.flatMap((cat: any) =>
                 cat.services.map((svc: any) => (
-                  <div key={svc.id} className="border border-[#e5e7eb] rounded-xl p-4 flex flex-col justify-between gap-3 bg-[#f9fafb]/50">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-[11px] font-medium text-[#5f6672]">{cat.name}</span>
-                        <h3 className="text-[15px] font-semibold mt-0.5">{svc.name}</h3>
-                        <div className="text-[12px] text-[#5f6672] flex items-center gap-1 mt-1 tabular-nums">
-                          <Clock className="w-3.5 h-3.5" />
-                          {svc.duration_minutes} min
-                        </div>
-                      </div>
-                      <span className="text-[15px] font-bold tabular-nums">{formatMoney(svc.price_cents)}</span>
+                  <div key={svc.id} className="border border-[#e5e7eb] rounded-xl overflow-hidden flex flex-col justify-between bg-[#f9fafb]/50">
+                    <div className="aspect-[16/10] bg-white overflow-hidden border-b border-[#e5e7eb]">
+                      <img
+                        src={svc.image_url || '/images/demo/service-hair.jpg'}
+                        alt={svc.name}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
                     </div>
-                    <button onClick={() => handleSelectService(svc, true)} className="w-full h-9 rounded-lg border border-[#e5e7eb] bg-white hover:border-[#b8336a] text-[12px] font-semibold cursor-pointer">
-                      Reservar este servicio
-                    </button>
+                    <div className="p-4 flex flex-col justify-between gap-3 flex-1">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <span className="text-[11px] font-medium text-[#5f6672]">{cat.name}</span>
+                          <h3 className="text-[15px] font-semibold mt-0.5">{svc.name}</h3>
+                          <div className="text-[12px] text-[#5f6672] flex items-center gap-1 mt-1 tabular-nums">
+                            <Clock className="w-3.5 h-3.5" />
+                            {svc.duration_minutes} min
+                          </div>
+                        </div>
+                        <span className="text-[15px] font-bold tabular-nums">{formatMoney(svc.price_cents)}</span>
+                      </div>
+                      <button onClick={() => handleSelectService(svc, true)} className="w-full h-9 rounded-lg border border-[#e5e7eb] bg-white hover:border-[#b8336a] text-[12px] font-semibold cursor-pointer">
+                        Reservar este servicio
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
@@ -392,17 +416,25 @@ export default function PublicPortalPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {products.map((p: any) => (
-              <div key={p.id} className="bg-white border border-[#e5e7eb] rounded-xl p-4 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-[#fdf2f7] text-[#b8336a] flex items-center justify-center shrink-0">
-                    <ShoppingBag className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-[14px] font-semibold">{p.name}</div>
-                    <div className="text-[11px] text-[#5f6672]">{p.sku || 'Disponible en sucursal'}</div>
-                  </div>
+              <div key={p.id} className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden flex flex-col">
+                <div className="aspect-[16/10] bg-[#f9fafb] border-b border-[#e5e7eb] overflow-hidden">
+                  <img
+                    src={p.image_url || '/images/demo/product-care.jpg'}
+                    alt={p.name}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
                 </div>
-                <span className="text-[14px] font-bold tabular-nums">{formatMoney(p.price_cents)}</span>
+                <div className="p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <ShoppingBag className="w-4 h-4 text-[#b8336a] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-semibold truncate">{p.name}</div>
+                      <div className="text-[11px] text-[#5f6672]">{p.sku || 'Disponible en sucursal'}</div>
+                    </div>
+                  </div>
+                  <span className="text-[14px] font-bold tabular-nums shrink-0">{formatMoney(p.price_cents)}</span>
+                </div>
               </div>
             ))}
           </div>

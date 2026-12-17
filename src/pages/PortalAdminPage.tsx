@@ -159,6 +159,7 @@ export default function PortalAdminPage() {
               <input type="text" value={siteForm.hero_badge || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_badge: e.target.value })} placeholder="Badge" className="w-full h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
               <input type="text" value={siteForm.hero_title || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_title: e.target.value })} placeholder="Título principal" className="w-full h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
               <textarea rows={3} value={siteForm.hero_subtitle || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_subtitle: e.target.value })} placeholder="Subtítulo" className="w-full p-3 rounded-lg border border-[#d1d5db] text-[14px]" />
+              <input type="text" value={siteForm.hero_image_url || ''} onChange={(e) => setSiteForm({ ...siteForm, hero_image_url: e.target.value })} placeholder="URL de imagen del banner (ej. /images/demo/hero-salon.jpg)" className="w-full h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
               <div className="flex items-center gap-2">
                 <input type="color" value={siteForm.primary_color || '#b8336a'} onChange={(e) => setSiteForm({ ...siteForm, primary_color: e.target.value })} className="w-10 h-10 rounded-lg border border-[#d1d5db]" />
                 <span className="text-[13px] text-[#5f6672]">Color de marca</span>
@@ -190,8 +191,11 @@ export default function PortalAdminPage() {
               <button onClick={() => setSvcOpen(true)} className="h-8 px-3 rounded-lg bg-[#111827] text-white text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer"><Plus className="w-3.5 h-3.5" /> Agregar</button>
             </div>
             {data.services.map((s: any) => (
-              <div key={s.id} className="py-2 border-b border-[#f2f2f2] flex justify-between text-[13px]">
-                <span>{s.name} ({s.duration_minutes} min)</span>
+              <div key={s.id} className="py-2 border-b border-[#f2f2f2] flex justify-between items-center text-[13px]">
+                <div className="flex items-center gap-2.5">
+                  <img src={s.image_url || '/images/demo/service-hair.jpg'} alt={s.name} className="w-9 h-9 rounded-md object-cover border border-[#e5e7eb]" />
+                  <span>{s.name} ({s.duration_minutes} min)</span>
+                </div>
                 <span className="font-semibold tabular-nums">{formatMoney(s.price_cents)}</span>
               </div>
             ))}
@@ -202,8 +206,11 @@ export default function PortalAdminPage() {
               <button onClick={() => setProdOpen(true)} className="h-8 px-3 rounded-lg bg-[#111827] text-white text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer"><Plus className="w-3.5 h-3.5" /> Agregar</button>
             </div>
             {data.products.map((p: any) => (
-              <div key={p.id} className="py-2 border-b border-[#f2f2f2] flex justify-between text-[13px]">
-                <span>{p.name}</span>
+              <div key={p.id} className="py-2 border-b border-[#f2f2f2] flex justify-between items-center text-[13px]">
+                <div className="flex items-center gap-2.5">
+                  <img src={p.image_url || '/images/demo/product-care.jpg'} alt={p.name} className="w-9 h-9 rounded-md object-cover border border-[#e5e7eb]" />
+                  <span>{p.name}</span>
+                </div>
                 <span className="font-semibold tabular-nums">{formatMoney(p.price_cents)}</span>
               </div>
             ))}

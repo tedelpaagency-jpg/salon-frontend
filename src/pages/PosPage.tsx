@@ -105,13 +105,16 @@ export default function PosPage() {
                       return ex ? prev.map((x) => (x.product_id === prod.id ? { ...x, quantity: x.quantity + 1 } : x)) : [...prev, { product_id: prod.id, quantity: 1 }];
                     })
                   }
-                  className="text-left p-3 rounded-lg border border-[#e5e7eb] flex items-center justify-between cursor-pointer"
+                  className="text-left p-2.5 rounded-lg border border-[#e5e7eb] flex items-center justify-between gap-2 cursor-pointer"
                 >
-                  <div>
-                    <div className="text-[13px] font-medium">{prod.name}</div>
-                    <div className="text-[12px] text-[#5f6672] tabular-nums">{formatMoney(prod.price_cents)}</div>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img src={prod.image_url || '/images/demo/product-care.jpg'} alt={prod.name} className="w-9 h-9 rounded-md object-cover border border-[#e5e7eb] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-medium truncate">{prod.name}</div>
+                      <div className="text-[12px] text-[#5f6672] tabular-nums">{formatMoney(prod.price_cents)}</div>
+                    </div>
                   </div>
-                  <Plus className="w-4 h-4 text-[#b8336a]" />
+                  <Plus className="w-4 h-4 text-[#b8336a] shrink-0" />
                 </button>
               ))}
             </div>
