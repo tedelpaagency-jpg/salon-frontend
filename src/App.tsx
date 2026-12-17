@@ -5,10 +5,13 @@ import SalonLayout from '@/layouts/SalonLayout';
 import AgendaPage from '@/pages/AgendaPage';
 import CommissionsPage from '@/pages/CommissionsPage';
 import CustomersPage from '@/pages/CustomersPage';
+import InventoryPage from '@/pages/InventoryPage';
 import LoginPage from '@/pages/LoginPage';
+import OperationsPage from '@/pages/OperationsPage';
 import PortalAdminPage from '@/pages/PortalAdminPage';
 import PosPage from '@/pages/PosPage';
 import PublicPortalPage from '@/pages/PublicPortalPage';
+import ReportsPage from '@/pages/ReportsPage';
 import SuperadminAgenciesPage from '@/pages/SuperadminAgenciesPage';
 import SuperadminPlansPage from '@/pages/SuperadminPlansPage';
 import WalletPage from '@/pages/WalletPage';
@@ -36,6 +39,9 @@ export default function App() {
             <Route path="/caja" element={<PosPage />} />
             <Route path="/comisiones" element={<CommissionsPage />} />
             <Route path="/wallet" element={<WalletPage />} />
+            <Route path="/inventario" element={<InventoryPage />} />
+            <Route path="/reportes" element={<ReportsPage />} />
+            <Route path="/operaciones" element={<OperationsPage />} />
             <Route path="/portal-admin" element={<PortalAdminPage />} />
             <Route path="/superadmin/negocios" element={<SuperadminAgenciesPage />} />
             <Route path="/superadmin/planes" element={<SuperadminPlansPage />} />

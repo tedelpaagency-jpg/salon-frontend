@@ -75,7 +75,12 @@ export default function CustomersPage() {
               <div className="text-[14px] font-semibold truncate">{c.full_name}</div>
               <div className="text-[12px] text-[#5f6672] truncate">{c.phone} {c.email ? `· ${c.email}` : ''}</div>
             </div>
-            <ChevronRight className="w-4 h-4 text-[#5f6672] shrink-0" />
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#fdf2f7] text-[#6b1d3e] tabular-nums">
+                {c.loyalty_points ?? 0} bonos
+              </span>
+              <ChevronRight className="w-4 h-4 text-[#5f6672]" />
+            </div>
           </button>
         ))}
       </div>

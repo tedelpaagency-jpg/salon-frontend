@@ -1,12 +1,15 @@
 import { motion } from 'framer-motion';
 import {
+  BarChart3,
   Building2,
   CalendarDays,
+  Clock3,
   CreditCard,
   ExternalLink,
   Globe,
   Layers,
   LogOut,
+  Package,
   Percent,
   ShieldAlert,
   Store,
@@ -37,6 +40,9 @@ export default function SalonLayout() {
   ].filter((i) => i.show);
 
   const adminItems = [
+    { label: 'Inventario', href: '/inventario', icon: Package, show: canAdmin },
+    { label: 'Reportes e IEC', href: '/reportes', icon: BarChart3, show: canAdmin },
+    { label: 'Horarios y Correos', href: '/operaciones', icon: Clock3, show: canAdmin },
     { label: 'Portal Web', href: '/portal-admin', icon: Globe, show: canAdmin },
     { label: 'Negocios', href: '/superadmin/negocios', icon: Store, show: isSuperadmin },
     { label: 'Planes', href: '/superadmin/planes', icon: Layers, show: isSuperadmin },
