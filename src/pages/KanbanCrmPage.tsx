@@ -42,6 +42,7 @@ export default function KanbanCrmPage() {
     crm_notes: '',
   });
   const [notesModal, setNotesModal] = useState<any>(null);
+  const [apptDetail, setApptDetail] = useState<any>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -276,7 +277,8 @@ export default function KanbanCrmPage() {
                             setDraggedId(null);
                             setDragOverCol(null);
                           }}
-                          className="rounded-xl border p-3 space-y-2 cursor-grab active:cursor-grabbing shadow-2xs transition-transform hover:-translate-y-0.5"
+                          onClick={() => setApptDetail(appt)}
+                          className="rounded-xl border p-3 space-y-2 cursor-pointer active:cursor-grabbing shadow-2xs transition-transform hover:-translate-y-0.5"
                           style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -307,7 +309,7 @@ export default function KanbanCrmPage() {
                             </span>
                           </div>
 
-                          <div className="pt-1 flex items-center justify-between gap-2">
+                          <div className="pt-1 flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
                             <select
                               value={appt.status}
                               onChange={(e) => void moveAppointment(appt.id, e.target.value)}
@@ -407,7 +409,8 @@ export default function KanbanCrmPage() {
                             setDraggedId(null);
                             setDragOverCol(null);
                           }}
-                          className="rounded-xl border p-3 space-y-2 cursor-grab active:cursor-grabbing shadow-2xs transition-transform hover:-translate-y-0.5"
+                          onClick={() => setNotesModal({ ...c })}
+                          className="rounded-xl border p-3 space-y-2 cursor-pointer active:cursor-grabbing shadow-2xs transition-transform hover:-translate-y-0.5"
                           style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -442,7 +445,7 @@ export default function KanbanCrmPage() {
                             </p>
                           )}
 
-                          <div className="pt-1 flex items-center gap-1.5">
+                          <div className="pt-1 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                             <select
                               value={c.crm_stage || 'nuevo'}
                               onChange={(e) => void moveCustomerStage(c.id, e.target.value)}
@@ -496,10 +499,98 @@ export default function KanbanCrmPage() {
         </form>
       </BottomSheet>
 
+      {/* Appointment Detail Drawer */}
+      <BottomSheet
+        open={Boolean(apptDetail)}
+        onClose={() => setApptDetail(null)}
+        title={apptDetail?.customer?.full_name || 'Detalle de atención'}
+        subtitle="¿Por qué llegó y qué se le está haciendo?"
+      >
+        {apptDetail && (
+          <div className="space-y-4">
+            <div className="rounded-xl border p-4 space-y-2 text-[13px]" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+              <div className="flex justify-between gap-2">
+                <span className="font-semibold" style={{ color: 'var(--theme-text)' }}>Servicio:</span>
+                <span className="font-bold" style={{ color: 'var(--theme-primary-dark)' }}>{apptDetail.service?.name || '—'}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="font-semibold" style={{ color: 'var(--theme-text)' }}>Especialista:</span>
+                <span>{apptDetail.professional?.name || '—'}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="font-semibold" style={{ color: 'var(--theme-text)' }}>Horario / Duración:</span>
+                <span className="tabular-nums">
+                  {apptDetail.scheduled_at ? new Date(apptDetail.scheduled_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : ''} · {apptDetail.service?.duration_minutes || 45} min
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="font-semibold" style={{ color: 'var(--theme-text)' }}>Precio:</span>
+                <span className="font-bold tabular-nums">{formatMoney(apptDetail.service?.price_cents || 0)}</span>
+              </div>
+              {apptDetail.notes && (
+                <div className="pt-2 border-t text-[12px]" style={{ borderColor: 'var(--theme-border)' }}>
+                  <strong>Motivo / Notas de visita:</strong> {apptDetail.notes}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12px] font-medium" style={{ color: 'var(--theme-text-muted)' }}>Etapa actual</label>
+              <select
+                value={apptDetail.status}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setApptDetail({ ...apptDetail, status: next });
+                  void moveAppointment(apptDetail.id, next);
+                }}
+                className="w-full h-10 px-3 rounded-xl border text-[13px] font-semibold"
+                style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}
+              >
+                {ATTENTION_COLUMNS.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+              </select>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              {apptDetail.customer?.id && (
+                <Link
+                  to={`/clientes/${apptDetail.customer.id}`}
+                  onClick={() => setApptDetail(null)}
+                  className="flex-1 h-11 rounded-xl text-white text-[13px] font-semibold flex items-center justify-center"
+                  style={{ backgroundColor: 'var(--theme-primary-dark)' }}
+                >
+                  Ver perfil completo del cliente →
+                </Link>
+              )}
+              {apptDetail.status === 'completed' && (
+                <Link
+                  to="/caja"
+                  onClick={() => setApptDetail(null)}
+                  className="h-11 px-4 rounded-xl border text-[13px] font-semibold flex items-center justify-center"
+                  style={{ borderColor: 'var(--theme-border)', backgroundColor: 'var(--theme-surface-soft)', color: 'var(--theme-primary-deep)' }}
+                >
+                  Ir a Caja
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+      </BottomSheet>
+
       {/* Edit CRM Notes BottomSheet */}
-      <BottomSheet open={Boolean(notesModal)} onClose={() => setNotesModal(null)} title={notesModal?.full_name || 'Seguimiento CRM'}>
+      <BottomSheet open={Boolean(notesModal)} onClose={() => setNotesModal(null)} title={notesModal?.full_name || 'Seguimiento CRM'} subtitle="Detalle del cliente en el pipeline">
         {notesModal && (
           <form onSubmit={saveCustomerNotes} className="space-y-3">
+            <div className="rounded-xl border p-3 text-[12px] flex items-center justify-between" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+              <span>{notesModal.phone || 'Sin teléfono'} · {notesModal.appointments_count || 0} citas · {notesModal.loyalty_points || 0} pts</span>
+              <Link
+                to={`/clientes/${notesModal.id}`}
+                onClick={() => setNotesModal(null)}
+                className="font-bold underline"
+                style={{ color: 'var(--theme-primary-dark)' }}
+              >
+                Ver perfil completo →
+              </Link>
+            </div>
             <select
               value={notesModal.crm_stage || 'nuevo'}
               onChange={(e) => setNotesModal({ ...notesModal, crm_stage: e.target.value })}
@@ -511,7 +602,7 @@ export default function KanbanCrmPage() {
               rows={4}
               value={notesModal.crm_notes || ''}
               onChange={(e) => setNotesModal({ ...notesModal, crm_notes: e.target.value })}
-              placeholder="Notas de seguimiento, preferencias o recordatorios..."
+              placeholder="¿Por qué está en esta etapa? Notas de seguimiento, preferencias o recordatorios..."
               className="w-full p-3 rounded-xl border text-[14px]"
             />
             <button type="submit" className="w-full h-11 rounded-xl text-white font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-primary-dark)' }}>

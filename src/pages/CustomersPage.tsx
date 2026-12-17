@@ -1,5 +1,6 @@
 import { ChevronRight, Search } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useAuth } from '@/context/AuthContext';
@@ -88,6 +89,13 @@ export default function CustomersPage() {
       <BottomSheet open={Boolean(selected)} onClose={() => setSelected(null)} title={selected?.full_name || 'Cliente'} subtitle="Expediente histórico">
         {selected && (
           <div className="space-y-4">
+            <Link
+              to={`/clientes/${selected.id}`}
+              onClick={() => setSelected(null)}
+              className="w-full h-10 rounded-xl bg-[#111827] text-white text-[13px] font-semibold flex items-center justify-center gap-1.5"
+            >
+              Ver perfil completo (citas, productos y pagos) →
+            </Link>
             <form onSubmit={handleSave} className="space-y-3 bg-[#f9fafb] border border-[#e5e7eb] rounded-xl p-3.5">
               <input type="text" value={taxId} onChange={(e) => setTaxId(e.target.value)} placeholder="Cédula / RFC" className="w-full h-9 px-3 rounded-lg border border-[#d1d5db] bg-white text-[13px]" />
               <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notas técnicas..." className="w-full p-2.5 rounded-lg border border-[#d1d5db] bg-white text-[13px]" />

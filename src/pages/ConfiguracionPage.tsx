@@ -1,21 +1,50 @@
 import { motion } from 'framer-motion';
-import { Check, Clock3, Globe, Loader2, Lock, Palette, Sparkles, Volume2, VolumeX } from 'lucide-react';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Building2, Check, Clock3, Globe, Loader2, Lock, Palette, Plus, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { BottomSheet } from '@/components/BottomSheet';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { api } from '@/lib/api';
 import { springPresets } from '@/lib/format';
 import { isSoundMuted, playNotificationSound, setSoundMuted } from '@/lib/sound';
+import OperationsPage from '@/pages/OperationsPage';
+import PortalAdminPage from '@/pages/PortalAdminPage';
 
 export default function ConfiguracionPage() {
   const { user, refresh } = useAuth();
   const { theme, themes, setThemeId } = useTheme();
+  const [tab, setTab] = useState<'theme' | 'business' | 'branches' | 'schedules'>('theme');
   const [muted, setMuted] = useState(() => isSoundMuted());
   const [savingThemeId, setSavingThemeId] = useState<string | null>(null);
 
+  const [branches, setBranches] = useState<any[]>([]);
+  const [branchModal, setBranchModal] = useState(false);
+  const [branchForm, setBranchForm] = useState({
+    name: '',
+    address: '',
+    phone: '',
+    open_time: '09:00',
+    close_time: '20:00',
+  });
+
   const canAdmin = user ? ['branch_superadmin', 'branch_admin'].includes(user.role) : false;
+
+  const loadBranches = useCallback(async () => {
+    if (!canAdmin) return;
+    try {
+      const res = await api<{ branches: any[] }>('/agency/branches');
+      setBranches(res.branches || []);
+    } catch {
+      // ignore if not authorized
+    }
+  }, [canAdmin]);
+
+  useEffect(() => {
+    if (tab === 'branches') {
+      void loadBranches();
+    }
+  }, [tab, loadBranches]);
 
   const handleSelectTheme = async (id: string, name: string) => {
     if (!canAdmin) return;
@@ -35,6 +64,23 @@ export default function ConfiguracionPage() {
     }
   };
 
+  const createBranch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await api<{ message: string }>('/agency/branches', {
+        method: 'POST',
+        body: branchForm,
+      });
+      toast.success(res.message);
+      setBranchModal(false);
+      setBranchForm({ name: '', address: '', phone: '', open_time: '09:00', close_time: '20:00' });
+      await loadBranches();
+      await refresh();
+    } catch (err: any) {
+      toast.error(err.message || 'No se pudo crear la sucursal');
+    }
+  };
+
   const toggleSound = () => {
     const next = !muted;
     setMuted(next);
@@ -44,177 +90,261 @@ export default function ConfiguracionPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-[24px] md:text-[28px] font-bold tracking-tight" style={{ color: 'var(--theme-text)' }}>
-            Configuración de la Plataforma
+            Configuración
           </h1>
           <p className="text-[13px]" style={{ color: 'var(--theme-text-muted)' }}>
-            Personaliza la paleta de colores global para el login, el panel administrativo y el portal web.
+            Administra el tema visual, datos del negocio, sucursales y horarios desde un solo lugar.
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[12px] font-semibold" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-deep)' }}>
+        <div
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[12px] font-semibold self-start"
+          style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-deep)' }}
+        >
           <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--theme-primary)' }} />
           Tema activo: {theme.name}
         </div>
       </div>
 
-      {/* Theme Selector Grid */}
-      <section className="rounded-2xl border p-5 md:p-6 space-y-4" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'var(--theme-surface-soft)', color: 'var(--theme-primary-dark)' }}>
-            <Palette className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-[16px] font-semibold" style={{ color: 'var(--theme-text)' }}>
-              Temas de colores predefinidos
-            </h2>
-            <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
-              {canAdmin
-                ? 'El tema elegido se guardará para tu negocio y lo verán todos tus agentes y clientes.'
-                : 'Solo el administrador del negocio puede modificar el tema visual.'}
-            </p>
-          </div>
-        </div>
+      {/* Unified Pill Tabs */}
+      <div className="inline-flex flex-wrap p-1.5 rounded-2xl gap-1.5 border" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
+        {[
+          { id: 'theme', label: 'Tema y Sonido', icon: Palette },
+          { id: 'business', label: 'Datos del Negocio y Portal', icon: Globe },
+          { id: 'branches', label: 'Sucursales', icon: Building2 },
+          { id: 'schedules', label: 'Horarios y Correos', icon: Clock3 },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id as any)}
+              className="px-3.5 py-2 rounded-xl text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              style={
+                active
+                  ? { backgroundColor: 'var(--theme-primary-dark)', color: '#ffffff' }
+                  : { color: 'var(--theme-text-muted)' }
+              }
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
 
-        {!canAdmin && (
-          <div className="rounded-xl border px-4 py-3 text-[13px] flex items-center gap-2" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-deep)' }}>
-            <Lock className="w-4 h-4 shrink-0" />
-            Tu rol actual solo permite visualizar el tema configurado por el administrador del negocio.
-          </div>
-        )}
+      {/* TAB 1: THEME & SOUND */}
+      {tab === 'theme' && (
+        <div className="space-y-5">
+          <section className="rounded-2xl border p-5 md:p-6 space-y-4" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
+            <div className="flex items-center gap-2">
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'var(--theme-surface-soft)', color: 'var(--theme-primary-dark)' }}>
+                <Palette className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-[16px] font-semibold" style={{ color: 'var(--theme-text)' }}>
+                  Temas de colores predefinidos
+                </h2>
+                <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
+                  {canAdmin
+                    ? 'El tema elegido se guardará para tu negocio y lo verán todos tus agentes y clientes.'
+                    : 'Solo el administrador del negocio puede modificar el tema visual.'}
+                </p>
+              </div>
+            </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
-          {themes.map((t) => {
-            const active = t.id === theme.id;
-            const saving = savingThemeId === t.id;
-            return (
-              <motion.button
-                key={t.id}
-                type="button"
-                disabled={!canAdmin || savingThemeId !== null}
-                whileHover={canAdmin ? { y: -2 } : undefined}
-                whileTap={canAdmin ? { scale: 0.985 } : undefined}
-                transition={springPresets.snappy}
-                onClick={() => void handleSelectTheme(t.id, t.name)}
-                className="text-left rounded-2xl border p-4 transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed relative overflow-hidden"
-                style={{
-                  backgroundColor: t.surface,
-                  borderColor: active ? t.primary : t.border,
-                  boxShadow: active ? `0 0 0 2px ${t.primaryLight}` : undefined,
-                }}
-              >
-                {/* Mini Preview Banner */}
-                <div
-                  className="h-20 rounded-xl mb-3 p-3 flex items-end justify-between border"
-                  style={{ background: t.bgGradient, borderColor: t.border }}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-5 h-5 rounded-full border border-white/70 shadow-2xs" style={{ backgroundColor: t.primary }} />
-                    <span className="w-5 h-5 rounded-full border border-white/70 shadow-2xs" style={{ backgroundColor: t.primaryDeep }} />
-                    <span className="w-5 h-5 rounded-full border border-white/70 shadow-2xs" style={{ backgroundColor: t.surfaceSoft }} />
-                  </div>
+            {!canAdmin && (
+              <div className="rounded-xl border px-4 py-3 text-[13px] flex items-center gap-2" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-deep)' }}>
+                <Lock className="w-4 h-4 shrink-0" />
+                Tu rol actual solo permite visualizar el tema configurado por el administrador del negocio.
+              </div>
+            )}
 
-                  <span
-                    className="px-2.5 py-1 rounded-full text-[10px] font-semibold text-white shadow-2xs"
-                    style={{ backgroundColor: t.primaryDark }}
-                  >
-                    Reservar
-                  </span>
-                </div>
-
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-[14px] font-bold" style={{ color: t.text }}>
-                      {t.name}
-                    </div>
-                    <p className="text-[12px] mt-0.5 leading-snug" style={{ color: t.textMuted }}>
-                      {t.description}
-                    </p>
-                  </div>
-                  <div
-                    className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 border"
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
+              {themes.map((t) => {
+                const active = t.id === theme.id;
+                const saving = savingThemeId === t.id;
+                return (
+                  <motion.button
+                    key={t.id}
+                    type="button"
+                    disabled={!canAdmin || savingThemeId !== null}
+                    whileHover={canAdmin ? { y: -2 } : undefined}
+                    whileTap={canAdmin ? { scale: 0.985 } : undefined}
+                    transition={springPresets.snappy}
+                    onClick={() => void handleSelectTheme(t.id, t.name)}
+                    className="text-left rounded-2xl border p-4 transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed relative overflow-hidden"
                     style={{
-                      backgroundColor: active ? t.primary : t.surfaceSoft,
+                      backgroundColor: t.surface,
                       borderColor: active ? t.primary : t.border,
-                      color: active ? '#ffffff' : t.primaryDark,
+                      boxShadow: active ? `0 0 0 2px ${t.primaryLight}` : undefined,
                     }}
                   >
-                    {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : active ? <Check className="w-3.5 h-3.5" /> : null}
-                  </div>
+                    <div
+                      className="h-20 rounded-xl mb-3 p-3 flex items-end justify-between border"
+                      style={{ background: t.bgGradient, borderColor: t.border }}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-5 h-5 rounded-full border border-white/70 shadow-2xs" style={{ backgroundColor: t.primary }} />
+                        <span className="w-5 h-5 rounded-full border border-white/70 shadow-2xs" style={{ backgroundColor: t.primaryDeep }} />
+                        <span className="w-5 h-5 rounded-full border border-white/70 shadow-2xs" style={{ backgroundColor: t.surfaceSoft }} />
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold text-white shadow-2xs" style={{ backgroundColor: t.primaryDark }}>
+                        Reservar
+                      </span>
+                    </div>
+
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-[14px] font-bold" style={{ color: t.text }}>{t.name}</div>
+                        <p className="text-[12px] mt-0.5 leading-snug" style={{ color: t.textMuted }}>{t.description}</p>
+                      </div>
+                      <div
+                        className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 border"
+                        style={{
+                          backgroundColor: active ? t.primary : t.surfaceSoft,
+                          borderColor: active ? t.primary : t.border,
+                          color: active ? '#ffffff' : t.primaryDark,
+                        }}
+                      >
+                        {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : active ? <Check className="w-3.5 h-3.5" /> : null}
+                      </div>
+                    </div>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </section>
+
+          <div className="rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
+            <div className="space-y-1">
+              <div className="text-[14px] font-semibold flex items-center gap-2" style={{ color: 'var(--theme-text)' }}>
+                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" style={{ color: 'var(--theme-primary)' }} />}
+                Sonido de alertas en vivo
+              </div>
+              <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
+                Reproduce un aviso sutil cuando entra una nueva cita o cobro en tiempo real.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={toggleSound}
+              className="h-9 px-4 rounded-xl text-[12px] font-semibold border cursor-pointer self-start"
+              style={{
+                backgroundColor: muted ? 'var(--theme-surface-soft)' : 'var(--theme-primary-dark)',
+                borderColor: muted ? 'var(--theme-border)' : 'var(--theme-primary-dark)',
+                color: muted ? 'var(--theme-text)' : '#ffffff',
+              }}
+            >
+              {muted ? 'Activar sonido' : 'Sonido activado'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: BUSINESS & PORTAL */}
+      {tab === 'business' && <PortalAdminPage />}
+
+      {/* TAB 3: BRANCHES */}
+      {tab === 'branches' && (
+        <section className="rounded-2xl border p-5 space-y-4" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[16px] font-bold" style={{ color: 'var(--theme-text)' }}>
+                Sucursales de {user?.agency?.name || 'tu negocio'}
+              </h2>
+              <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
+                Gestiona las sedes disponibles para agenda, caja y portal de reservas.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setBranchModal(true)}
+              className="h-9 px-4 rounded-xl text-[12px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer self-start"
+              style={{ backgroundColor: 'var(--theme-primary-dark)' }}
+            >
+              <Plus className="w-4 h-4" /> Nueva sucursal
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {branches.map((b) => (
+              <div key={b.id} className="rounded-xl border p-4 space-y-1.5" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[15px] font-bold" style={{ color: 'var(--theme-text)' }}>{b.name}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold" style={{ backgroundColor: 'var(--theme-surface)', color: 'var(--theme-primary-deep)' }}>
+                    {b.active ? 'Activa' : 'Inactiva'}
+                  </span>
                 </div>
-              </motion.button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Preferences & Quick Links */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-2xl border p-5 flex flex-col justify-between gap-4" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
-          <div className="space-y-1">
-            <div className="text-[14px] font-semibold flex items-center gap-2" style={{ color: 'var(--theme-text)' }}>
-              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" style={{ color: 'var(--theme-primary)' }} />}
-              Sonido de alertas en vivo
-            </div>
-            <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
-              Reproduce un aviso sutil cuando entra una nueva cita o cobro en tiempo real.
-            </p>
+                <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>{b.address || 'Sin dirección registrada'}</p>
+                <div className="text-[12px] tabular-nums" style={{ color: 'var(--theme-primary-deep)' }}>
+                  Horario: {b.open_time || '09:00'} – {b.close_time || '20:00'} {b.phone ? `· ${b.phone}` : ''}
+                </div>
+              </div>
+            ))}
           </div>
-          <button
-            type="button"
-            onClick={toggleSound}
-            className="h-9 px-4 rounded-xl text-[12px] font-semibold border cursor-pointer self-start"
-            style={{
-              backgroundColor: muted ? 'var(--theme-surface-soft)' : 'var(--theme-primary)',
-              borderColor: muted ? 'var(--theme-border)' : 'var(--theme-primary)',
-              color: muted ? 'var(--theme-text)' : '#ffffff',
-            }}
-          >
-            {muted ? 'Activar sonido' : 'Sonido activado'}
+        </section>
+      )}
+
+      {/* TAB 4: SCHEDULES & EMAILS */}
+      {tab === 'schedules' && <OperationsPage />}
+
+      {/* New Branch Modal */}
+      <BottomSheet open={branchModal} onClose={() => setBranchModal(false)} title="Nueva sucursal">
+        <form onSubmit={createBranch} className="space-y-3">
+          <input
+            type="text"
+            required
+            placeholder="Nombre de la sucursal *"
+            value={branchForm.name}
+            onChange={(e) => setBranchForm({ ...branchForm, name: e.target.value })}
+            className="w-full h-10 px-3 rounded-xl border text-[14px]"
+          />
+          <input
+            type="text"
+            placeholder="Dirección"
+            value={branchForm.address}
+            onChange={(e) => setBranchForm({ ...branchForm, address: e.target.value })}
+            className="w-full h-10 px-3 rounded-xl border text-[14px]"
+          />
+          <input
+            type="tel"
+            placeholder="Teléfono"
+            value={branchForm.phone}
+            onChange={(e) => setBranchForm({ ...branchForm, phone: e.target.value })}
+            className="w-full h-10 px-3 rounded-xl border text-[14px]"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[11px] mb-1" style={{ color: 'var(--theme-text-muted)' }}>Apertura</label>
+              <input
+                type="time"
+                value={branchForm.open_time}
+                onChange={(e) => setBranchForm({ ...branchForm, open_time: e.target.value })}
+                className="w-full h-10 px-3 rounded-xl border text-[14px]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] mb-1" style={{ color: 'var(--theme-text-muted)' }}>Cierre</label>
+              <input
+                type="time"
+                value={branchForm.close_time}
+                onChange={(e) => setBranchForm({ ...branchForm, close_time: e.target.value })}
+                className="w-full h-10 px-3 rounded-xl border text-[14px]"
+              />
+            </div>
+          </div>
+          <button type="submit" className="w-full h-11 rounded-xl text-white font-semibold cursor-pointer" style={{ backgroundColor: 'var(--theme-primary-dark)' }}>
+            Crear sucursal
           </button>
-        </div>
-
-        <Link
-          to="/portal-admin"
-          className="rounded-2xl border p-5 flex flex-col justify-between gap-4 hover:shadow-sm transition-shadow"
-          style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}
-        >
-          <div className="space-y-1">
-            <div className="text-[14px] font-semibold flex items-center gap-2" style={{ color: 'var(--theme-text)' }}>
-              <Globe className="w-4 h-4" style={{ color: 'var(--theme-primary)' }} />
-              Portal Web y Dominio
-            </div>
-            <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
-              Edita el banner principal, servicios, productos, sección Conócenos y dominio propio.
-            </p>
-          </div>
-          <span className="text-[12px] font-semibold" style={{ color: 'var(--theme-primary-dark)' }}>
-            Ir a Portal Web →
-          </span>
-        </Link>
-
-        <Link
-          to="/operaciones"
-          className="rounded-2xl border p-5 flex flex-col justify-between gap-4 hover:shadow-sm transition-shadow"
-          style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}
-        >
-          <div className="space-y-1">
-            <div className="text-[14px] font-semibold flex items-center gap-2" style={{ color: 'var(--theme-text)' }}>
-              <Clock3 className="w-4 h-4" style={{ color: 'var(--theme-primary)' }} />
-              Horarios y Correos
-            </div>
-            <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
-              Configura turnos, descansos, festivos y plantillas de recordatorio por correo.
-            </p>
-          </div>
-          <span className="text-[12px] font-semibold" style={{ color: 'var(--theme-primary-dark)' }}>
-            Ir a Horarios y Correos →
-          </span>
-        </Link>
-      </div>
+        </form>
+      </BottomSheet>
     </div>
   );
 }
