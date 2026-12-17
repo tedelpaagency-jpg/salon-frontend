@@ -25,7 +25,7 @@ import { formatMoney, springPresets } from '@/lib/format';
 
 export default function PublicPortalPage() {
   const { agencySlug } = useParams();
-  const { theme } = useTheme();
+  const { theme, setThemeId } = useTheme();
   const [data, setData] = useState<any>(null);
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [selectedService, setSelectedService] = useState<any>(null);
@@ -74,6 +74,12 @@ export default function PublicPortalPage() {
       .catch(() => setSlots([]))
       .finally(() => setLoadingSlots(false));
   }, [data?.agency?.slug, form.branch_id, form.service_id, form.professional_id, form.date]);
+
+  useEffect(() => {
+    if (data?.site?.theme_id) {
+      setThemeId(data.site.theme_id);
+    }
+  }, [data?.site?.theme_id]);
 
   if (!data) {
     return <div className="min-h-dvh flex items-center justify-center text-[14px] text-[#5f6672]">Cargando portal...</div>;

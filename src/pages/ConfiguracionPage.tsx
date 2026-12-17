@@ -1,19 +1,38 @@
 import { motion } from 'framer-motion';
-import { Check, Clock3, Globe, Palette, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Check, Clock3, Globe, Loader2, Lock, Palette, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import { api } from '@/lib/api';
 import { springPresets } from '@/lib/format';
 import { isSoundMuted, playNotificationSound, setSoundMuted } from '@/lib/sound';
 
 export default function ConfiguracionPage() {
+  const { user, refresh } = useAuth();
   const { theme, themes, setThemeId } = useTheme();
   const [muted, setMuted] = useState(() => isSoundMuted());
+  const [savingThemeId, setSavingThemeId] = useState<string | null>(null);
 
-  const handleSelectTheme = (id: string, name: string) => {
-    setThemeId(id);
-    toast.success(`Tema "${name}" aplicado a toda la plataforma`);
+  const canAdmin = user ? ['branch_superadmin', 'branch_admin'].includes(user.role) : false;
+
+  const handleSelectTheme = async (id: string, name: string) => {
+    if (!canAdmin) return;
+    setSavingThemeId(id);
+    try {
+      await api<{ message: string; theme_id: string }>('/portal-admin/theme', {
+        method: 'POST',
+        body: { theme_id: id },
+      });
+      setThemeId(id);
+      await refresh();
+      toast.success(`Tema "${name}" guardado para todo el negocio y sus agentes`);
+    } catch (err: any) {
+      toast.error(err.message || 'No se pudo guardar el tema');
+    } finally {
+      setSavingThemeId(null);
+    }
   };
 
   const toggleSound = () => {
@@ -53,23 +72,34 @@ export default function ConfiguracionPage() {
               Temas de colores predefinidos
             </h2>
             <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
-              Selecciona un tema para actualizar al instante toda la experiencia visual.
+              {canAdmin
+                ? 'El tema elegido se guardará para tu negocio y lo verán todos tus agentes y clientes.'
+                : 'Solo el administrador del negocio puede modificar el tema visual.'}
             </p>
           </div>
         </div>
 
+        {!canAdmin && (
+          <div className="rounded-xl border px-4 py-3 text-[13px] flex items-center gap-2" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-deep)' }}>
+            <Lock className="w-4 h-4 shrink-0" />
+            Tu rol actual solo permite visualizar el tema configurado por el administrador del negocio.
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
           {themes.map((t) => {
             const active = t.id === theme.id;
+            const saving = savingThemeId === t.id;
             return (
               <motion.button
                 key={t.id}
                 type="button"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.985 }}
+                disabled={!canAdmin || savingThemeId !== null}
+                whileHover={canAdmin ? { y: -2 } : undefined}
+                whileTap={canAdmin ? { scale: 0.985 } : undefined}
                 transition={springPresets.snappy}
-                onClick={() => handleSelectTheme(t.id, t.name)}
-                className="text-left rounded-2xl border p-4 transition-all cursor-pointer relative overflow-hidden"
+                onClick={() => void handleSelectTheme(t.id, t.name)}
+                className="text-left rounded-2xl border p-4 transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed relative overflow-hidden"
                 style={{
                   backgroundColor: t.surface,
                   borderColor: active ? t.primary : t.border,
@@ -109,10 +139,10 @@ export default function ConfiguracionPage() {
                     style={{
                       backgroundColor: active ? t.primary : t.surfaceSoft,
                       borderColor: active ? t.primary : t.border,
-                      color: active ? '#ffffff' : 'transparent',
+                      color: active ? '#ffffff' : t.primaryDark,
                     }}
                   >
-                    <Check className="w-3.5 h-3.5" />
+                    {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : active ? <Check className="w-3.5 h-3.5" /> : null}
                   </div>
                 </div>
               </motion.button>

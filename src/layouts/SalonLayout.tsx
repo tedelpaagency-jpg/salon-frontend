@@ -26,17 +26,25 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import { createEchoClient } from '@/lib/echo';
 import { roleLabels, springPresets } from '@/lib/format';
 import { isSoundMuted, playNotificationSound, setSoundMuted } from '@/lib/sound';
 
 export default function SalonLayout() {
-  const { user, branches, currentBranch, impersonating, switchBranch, stopImpersonating, logout } = useAuth();
+  const { user, branches, currentBranch, impersonating, refresh, switchBranch, stopImpersonating, logout } = useAuth();
+  const { setThemeId } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
   const [muted, setMuted] = useState(() => isSoundMuted());
   const [unreadCount, setUnreadCount] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (user?.agency?.theme_id) {
+      setThemeId(user.agency.theme_id);
+    }
+  }, [user?.agency?.theme_id]);
 
   useEffect(() => {
     if (!user?.agency_id) return;
@@ -46,6 +54,9 @@ export default function SalonLayout() {
     const channel = echo.private(`agency.${user.agency_id}`);
     channel.listen('.salon.event', (payload: { type: string; title: string; message: string; actorUserId?: number | null }) => {
       window.dispatchEvent(new CustomEvent('salon:realtime', { detail: payload }));
+      if (payload.type === 'theme.updated') {
+        void refresh();
+      }
       if (payload.actorUserId && payload.actorUserId === user.id) {
         return;
       }

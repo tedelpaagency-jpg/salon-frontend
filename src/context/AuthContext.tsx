@@ -27,6 +27,7 @@ export interface User {
     name: string;
     slug: string;
     booking_hold_minutes: number;
+    theme_id?: string;
   };
 }
 
