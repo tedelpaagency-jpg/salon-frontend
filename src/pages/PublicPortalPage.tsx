@@ -614,11 +614,11 @@ export default function PublicPortalPage() {
             </div>
           </div>
 
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:grid md:grid-cols-2 md:gap-5">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 md:grid md:grid-cols-2 md:gap-5">
             {filteredServices.map((svc: any) => (
               <div
                 key={svc.id}
-                className="w-[78%] sm:w-[54%] md:w-auto shrink-0 snap-start border rounded-2xl overflow-hidden flex flex-col md:flex-row"
+                className="w-[calc(50%-5px)] md:w-auto shrink-0 snap-start border rounded-2xl overflow-hidden flex flex-col md:flex-row"
                 style={{ backgroundColor: theme.surface, borderColor: theme.border }}
               >
                 <div className="md:w-44 aspect-[4/3] md:aspect-auto shrink-0 border-b md:border-b-0 md:border-r" style={{ borderColor: theme.border, backgroundColor: theme.surfaceSoft }}>
@@ -661,11 +661,11 @@ export default function PublicPortalPage() {
               <h2 className="text-[26px] font-bold tracking-tight">Elige tu Cuidado Ideal</h2>
               <p className="text-[13px]" style={{ color: theme.textMuted }}>Productos disponibles en recepción y durante tu cita.</p>
             </div>
-            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
               {products.map((p: any) => (
                 <div
                   key={p.id}
-                  className="w-[64%] sm:w-auto shrink-0 snap-start border rounded-2xl overflow-hidden flex flex-col"
+                  className="w-[calc(50%-5px)] sm:w-auto shrink-0 snap-start border rounded-2xl overflow-hidden flex flex-col"
                   style={{ backgroundColor: theme.surface, borderColor: theme.border }}
                 >
                   <div className="aspect-square border-b overflow-hidden" style={{ backgroundColor: theme.surfaceSoft, borderColor: theme.border }}>
