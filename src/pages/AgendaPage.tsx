@@ -1,6 +1,19 @@
 import { motion } from 'framer-motion';
-import { Calendar, CalendarRange, CheckCircle2, Clock, Play, Plus, RefreshCw, Square, XCircle } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Filter,
+  MoreHorizontal,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  Square,
+  XCircle,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -8,12 +21,55 @@ import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { formatMoney, springPresets, statusMeta } from '@/lib/format';
 
+const START_HOUR = 8;
+const END_HOUR = 20;
+const HOUR_HEIGHT = 72; // px per hour
+const HOURS = Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, i) => START_HOUR + i);
+const WEEKDAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const MONTH_NAMES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+
+function toYMD(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function parseMinutes(hhmm: string): number {
+  const [h, m] = (hhmm || '09:00').split(':').map(Number);
+  return h * 60 + (m || 0);
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = (hex || '#b8336a').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  const num = parseInt(full, 16);
+  if (Number.isNaN(num)) return `rgba(184, 51, 106, ${alpha})`;
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 export default function AgendaPage() {
   const { currentBranch, impersonating } = useAuth();
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [view, setView] = useState<'day' | 'week'>('day');
+  const todayStr = toYMD(new Date());
+  const [date, setDate] = useState(todayStr);
+  const [miniMonth, setMiniMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [view, setView] = useState<'day' | 'week' | 'month'>('day');
+  const [search, setSearch] = useState('');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
   const [data, setData] = useState<any>({ professionals: [], appointments: [], services: [], customers: [] });
-  const [activeProfId, setActiveProfId] = useState<number | 'all'>('all');
+  const [hiddenProfs, setHiddenProfs] = useState<number[]>([]);
+  const [hiddenStatuses, setHiddenStatuses] = useState<string[]>(['rejected', 'cancelled']);
+
   const [selectedApt, setSelectedApt] = useState<any>(null);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [rescheduleDate, setRescheduleDate] = useState(date);
@@ -24,6 +80,13 @@ export default function AgendaPage() {
   const [slots, setSlots] = useState<string[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [form, setForm] = useState({ customer_id: 0, service_id: 0, professional_id: 0, date, time: '', notes: '' });
+
+  // Live clock for current-time line
+  const [nowTime, setNowTime] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNowTime(new Date()), 60000);
+    return () => clearInterval(id);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -117,121 +180,499 @@ export default function AgendaPage() {
     }
   };
 
-  const visibleProfs = activeProfId === 'all' ? data.professionals : data.professionals.filter((p: any) => p.id === activeProfId);
+  const visibleProfs = useMemo(
+    () => data.professionals.filter((p: any) => !hiddenProfs.includes(p.id)),
+    [data.professionals, hiddenProfs]
+  );
+
+  const filteredAppointments = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return data.appointments.filter((a: any) => {
+      if (hiddenProfs.includes(a.professional_id)) return false;
+      if (hiddenStatuses.includes(a.status)) return false;
+      if (q && !a.customer_name?.toLowerCase().includes(q) && !a.service_name?.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [data.appointments, hiddenProfs, hiddenStatuses, search]);
+
+  // Mini calendar grid days
+  const miniDays = useMemo(() => {
+    const year = miniMonth.getFullYear();
+    const month = miniMonth.getMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const cells: { date: Date; inMonth: boolean }[] = [];
+
+    for (let i = firstDay - 1; i >= 0; i--) {
+      cells.push({ date: new Date(year, month, -i), inMonth: false });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      cells.push({ date: new Date(year, month, d), inMonth: true });
+    }
+    while (cells.length % 7 !== 0) {
+      const nextIdx = cells.length - (firstDay + daysInMonth) + 1;
+      cells.push({ date: new Date(year, month + 1, nextIdx), inMonth: false });
+    }
+    return cells;
+  }, [miniMonth]);
+
+  // Week columns (Monday to Sunday)
+  const weekDays = useMemo(() => {
+    const base = new Date(`${date}T12:00:00`);
+    const day = base.getDay();
+    const diffToMonday = day === 0 ? -6 : 1 - day;
+    const monday = new Date(base);
+    monday.setDate(base.getDate() + diffToMonday);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      return d;
+    });
+  }, [date]);
+
+  const nowMinutes = nowTime.getHours() * 60 + nowTime.getMinutes();
+  const showNowLine = nowMinutes >= START_HOUR * 60 && nowMinutes <= END_HOUR * 60;
+  const nowTopPx = ((nowMinutes - START_HOUR * 60) / 60) * HOUR_HEIGHT;
+  const nowLabel = `${String(nowTime.getHours()).padStart(2, '0')}:${String(nowTime.getMinutes()).padStart(2, '0')}`;
+
+  const toggleProf = (id: number) => {
+    setHiddenProfs((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleStatus = (st: string) => {
+    setHiddenStatuses((prev) => (prev.includes(st) ? prev.filter((x) => x !== st) : [...prev, st]));
+  };
+
+  const SidebarContent = (
+    <div className="space-y-5">
+      {/* Mini Calendar */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <button
+            type="button"
+            onClick={() => setMiniMonth(new Date(miniMonth.getFullYear(), miniMonth.getMonth() - 1, 1))}
+            className="w-7 h-7 rounded-lg border border-[#e5e7eb] flex items-center justify-center hover:bg-[#f3f4f6] cursor-pointer"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </button>
+          <span className="text-[13px] font-semibold">
+            {MONTH_NAMES[miniMonth.getMonth()]} {miniMonth.getFullYear()}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMiniMonth(new Date(miniMonth.getFullYear(), miniMonth.getMonth() + 1, 1))}
+            className="w-7 h-7 rounded-lg border border-[#e5e7eb] flex items-center justify-center hover:bg-[#f3f4f6] cursor-pointer"
+          >
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-7 text-center text-[10px] font-semibold text-[#5f6672] mb-1">
+          {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((d, i) => (
+            <div key={i} className="py-1">{d}</div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-7 gap-y-0.5 text-center text-[12px] tabular-nums">
+          {miniDays.map((cell, idx) => {
+            const ymd = toYMD(cell.date);
+            const isSelected = ymd === date;
+            const isToday = ymd === todayStr;
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setDate(ymd)}
+                className={`w-8 h-8 mx-auto rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                  isSelected
+                    ? 'bg-[#111827] text-white font-semibold'
+                    : isToday
+                      ? 'bg-[#fdf2f7] text-[#6b1d3e] font-semibold'
+                      : cell.inMonth
+                        ? 'text-[#111827] hover:bg-[#f3f4f6]'
+                        : 'text-[#9ca3af]'
+                }`}
+              >
+                {cell.date.getDate()}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Profesionales */}
+      <div className="pt-3 border-t border-[#f2f2f2] space-y-2">
+        <div className="text-[12px] font-semibold text-[#111827]">Profesionales</div>
+        <div className="space-y-1.5">
+          {data.professionals.map((p: any) => {
+            const checked = !hiddenProfs.includes(p.id);
+            return (
+              <label key={p.id} className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg border border-[#f2f2f2] bg-[#f9fafb]/60 hover:bg-[#f3f4f6]/60 cursor-pointer text-[12px]">
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => toggleProf(p.id)}
+                  className="rounded accent-[#111827]"
+                />
+                <span className="w-5 h-5 rounded-full bg-[#fdf2f7] text-[#6b1d3e] text-[10px] font-semibold flex items-center justify-center shrink-0">
+                  {p.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('')}
+                </span>
+                <span className="truncate font-medium text-[#111827]">{p.name}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Estados */}
+      <div className="pt-3 border-t border-[#f2f2f2] space-y-2">
+        <div className="text-[12px] font-semibold text-[#111827]">Estados de cita</div>
+        <div className="space-y-1.5">
+          {(['pending', 'confirmed', 'in_progress', 'completed', 'paid'] as const).map((st) => {
+            const meta = statusMeta[st];
+            const checked = !hiddenStatuses.includes(st);
+            return (
+              <label key={st} className="flex items-center justify-between px-2 py-1.5 rounded-lg border border-[#f2f2f2] bg-[#f9fafb]/60 cursor-pointer text-[12px]">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleStatus(st)}
+                    className="rounded accent-[#111827]"
+                  />
+                  <span className="font-medium">{meta.label}</span>
+                </div>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${meta.bg} ${meta.ink}`}>●</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderEventCard = (apt: any, compact = false) => {
+    const startMins = parseMinutes(apt.start_time);
+    const topPx = Math.max(4, ((startMins - START_HOUR * 60) / 60) * HOUR_HEIGHT);
+    const heightPx = Math.max(66, ((apt.estimated_duration_minutes || 45) / 60) * HOUR_HEIGHT - 4);
+    const meta = statusMeta[apt.status] || statusMeta.pending;
+    const bgTint = hexToRgba(apt.service_color, 0.12);
+    const borderTint = hexToRgba(apt.service_color, 0.35);
+
+    return (
+      <motion.button
+        key={apt.id}
+        type="button"
+        whileHover={{ y: -1 }}
+        whileTap={{ scale: 0.985 }}
+        transition={springPresets.snappy}
+        onClick={() => {
+          setSelectedApt(apt);
+          setRescheduleOpen(false);
+        }}
+        style={{
+          top: `${topPx}px`,
+          height: `${heightPx}px`,
+          backgroundColor: bgTint,
+          borderColor: borderTint,
+        }}
+        className="absolute inset-x-1.5 rounded-xl border p-2.5 text-left flex flex-col justify-between overflow-hidden cursor-pointer backdrop-blur-[1px]"
+      >
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white text-[10px] font-semibold text-[#111827] truncate shadow-2xs">
+              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: apt.service_color }} />
+              {compact ? apt.start_time : meta.label}
+            </span>
+            <MoreHorizontal className="w-3.5 h-3.5 text-[#5f6672] shrink-0" />
+          </div>
+
+          <div className="text-[13px] font-semibold text-[#111827] truncate leading-tight">
+            {apt.customer_name}
+          </div>
+          <div className="text-[11px] text-[#5f6672] truncate">
+            {apt.service_name} · {apt.start_time}–{apt.end_time}
+          </div>
+        </div>
+
+        {heightPx >= 88 && (
+          <div className="flex items-center justify-between pt-1 border-t border-black/5">
+            <span className="text-[11px] font-semibold text-[#111827] tabular-nums">
+              {formatMoney(apt.service_price_cents)}
+            </span>
+            <span className="w-5 h-5 rounded-full bg-white text-[#111827] text-[9px] font-bold flex items-center justify-center border border-black/10">
+              {(apt.professional_name || 'P').split(' ').map((n: string) => n[0]).slice(0, 2).join('')}
+            </span>
+          </div>
+        )}
+      </motion.button>
+    );
+  };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[24px] md:text-[28px] font-bold tracking-tight">
-            {view === 'day' ? 'Agenda diaria' : 'Agenda semanal'}
-          </h1>
-          <p className="text-[13px] text-[#5f6672] tabular-nums">{data.appointments.length} citas en este período</p>
-        </div>
+    <div className="flex flex-col lg:flex-row gap-4">
+      {/* Left Mini-Calendar & Filters Panel (Desktop) */}
+      <aside className="hidden lg:block w-[256px] shrink-0 bg-white border border-[#e5e7eb] rounded-2xl p-4 self-start sticky top-6">
+        {SidebarContent}
+      </aside>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex bg-[#f3f4f6] p-0.5 rounded-lg">
-            <button onClick={() => setView('day')} className={`px-2.5 py-1 text-[12px] font-medium rounded-md cursor-pointer ${view === 'day' ? 'bg-white border border-[#e5e7eb]' : 'text-[#5f6672]'}`}>Día</button>
-            <button onClick={() => setView('week')} className={`px-2.5 py-1 text-[12px] font-medium rounded-md cursor-pointer inline-flex items-center gap-1 ${view === 'week' ? 'bg-white border border-[#e5e7eb]' : 'text-[#5f6672]'}`}>
-              <CalendarRange className="w-3.5 h-3.5" /> Semana
+      {/* Main FullCalendar-Style Canvas */}
+      <div className="flex-1 min-w-0 bg-white border border-[#e5e7eb] rounded-2xl overflow-hidden flex flex-col">
+        {/* Top Toolbar */}
+        <div className="px-4 py-3 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            {/* Segmented Day / Week / Month */}
+            <div className="inline-flex bg-[#f3f4f6] p-1 rounded-xl gap-0.5">
+              {(
+                [
+                  { id: 'day', label: 'Día' },
+                  { id: 'week', label: 'Semana' },
+                  { id: 'month', label: 'Mes' },
+                ] as const
+              ).map((t) => {
+                const active = view === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setView(t.id)}
+                    className={`relative px-3.5 py-1.5 text-[12px] font-semibold rounded-lg cursor-pointer z-10 ${
+                      active ? 'text-[#111827]' : 'text-[#5f6672]'
+                    }`}
+                  >
+                    {active && (
+                      <motion.div
+                        layoutId="cal-view-pill"
+                        transition={springPresets.snappy}
+                        className="absolute inset-0 bg-white rounded-lg -z-10 border border-[#e5e7eb]"
+                      />
+                    )}
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setDate(todayStr)}
+              className="h-8 px-2.5 rounded-lg border border-[#e5e7eb] text-[12px] font-medium hover:bg-[#f9fafb] cursor-pointer"
+            >
+              Hoy
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="lg:hidden h-8 px-2.5 rounded-lg border border-[#e5e7eb] text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Filter className="w-3.5 h-3.5" /> Filtros
             </button>
           </div>
-          <div className="relative">
-            <Calendar className="w-4 h-4 text-[#5f6672] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="h-9 pl-8 pr-2.5 rounded-lg border border-[#e5e7eb] bg-white text-[13px] font-medium tabular-nums"
-            />
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-52">
+              <Search className="w-3.5 h-3.5 text-[#5f6672] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar cita o cliente..."
+                className="w-full h-9 pl-8 pr-2.5 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] text-[12px] focus:bg-white focus:outline-none focus:border-[#b8336a]"
+              />
+            </div>
+
+            <motion.button
+              whileTap={{ scale: 0.96 }}
+              onClick={() => setCreateOpen(true)}
+              className="h-9 px-3.5 rounded-lg bg-[#111827] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              Nueva cita
+            </motion.button>
           </div>
-          <motion.button
-            whileTap={{ scale: 0.96 }}
-            onClick={() => setCreateOpen(true)}
-            className="h-9 px-3.5 rounded-lg bg-[#111827] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Nueva cita
-          </motion.button>
         </div>
-      </div>
 
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-        <button
-          onClick={() => setActiveProfId('all')}
-          className={`h-8 px-3 rounded-full text-[12px] font-medium cursor-pointer ${
-            activeProfId === 'all' ? 'bg-[#111827] text-white' : 'bg-white border border-[#e5e7eb] text-[#5f6672]'
-          }`}
-        >
-          Todos ({data.professionals.length})
-        </button>
-        {data.professionals.map((p: any) => (
-          <button
-            key={p.id}
-            onClick={() => setActiveProfId(p.id)}
-            className={`h-8 px-3 rounded-full text-[12px] font-medium cursor-pointer ${
-              activeProfId === p.id ? 'bg-[#fdf2f7] border border-[#b8336a] text-[#6b1d3e]' : 'bg-white border border-[#e5e7eb] text-[#5f6672]'
-            }`}
-          >
-            {p.name.split(' ')[0]}
-          </button>
-        ))}
-      </div>
-
-      <div className={`grid gap-4 ${visibleProfs.length <= 1 ? 'grid-cols-1' : visibleProfs.length === 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 md:grid-cols-3'}`}>
-        {visibleProfs.map((prof: any) => {
-          const apts = data.appointments.filter((a: any) => a.professional_id === prof.id);
-          return (
-            <div key={prof.id} className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden flex flex-col">
-              <div className="px-4 py-3 border-b border-[#f2f2f2] flex items-center justify-between bg-[#f9fafb]/60">
-                <div>
-                  <div className="text-[14px] font-semibold">{prof.name}</div>
-                  <div className="text-[11px] text-[#5f6672]">{prof.specialty}</div>
+        {/* DAY VIEW (Professionals as Columns + Time Grid) */}
+        {view === 'day' && (
+          <div className="overflow-x-auto">
+            <div className="min-w-[640px]">
+              {/* Column Headers */}
+              <div className="grid border-b border-[#e5e7eb] bg-[#f9fafb]/50" style={{ gridTemplateColumns: `76px repeat(${Math.max(1, visibleProfs.length)}, minmax(180px, 1fr))` }}>
+                <div className="px-3 py-3 text-[11px] font-medium text-[#5f6672] border-r border-[#f2f2f2] flex items-center justify-center tabular-nums">
+                  {date.slice(5)}
                 </div>
-                <span className="text-[12px] text-[#5f6672] tabular-nums">{apts.length} citas</span>
+                {visibleProfs.map((prof: any) => {
+                  const count = filteredAppointments.filter((a: any) => a.professional_id === prof.id).length;
+                  return (
+                    <div key={prof.id} className="px-3 py-2.5 border-r border-[#f2f2f2] flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-7 h-7 rounded-full bg-[#fdf2f7] text-[#6b1d3e] text-[11px] font-semibold flex items-center justify-center shrink-0">
+                          {prof.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('')}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-[#111827] truncate">{prof.name}</div>
+                          <div className="text-[10px] text-[#5f6672] truncate">{prof.specialty}</div>
+                        </div>
+                      </div>
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#111827] text-white font-semibold tabular-nums">
+                        {count}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
 
-              <div className="p-3 space-y-2.5 flex-1">
-                {apts.length === 0 ? (
-                  <div className="py-8 text-center text-[13px] text-[#5f6672]">Sin citas en este período.</div>
-                ) : (
-                  apts.map((apt: any) => {
-                    const meta = statusMeta[apt.status] || statusMeta.pending;
-                    return (
-                      <motion.button
-                        key={apt.id}
-                        whileTap={{ scale: 0.98 }}
-                        transition={springPresets.snappy}
-                        onClick={() => {
-                          setSelectedApt(apt);
-                          setRescheduleOpen(false);
-                        }}
-                        className="w-full text-left rounded-lg border border-[#e5e7eb] bg-white p-3 flex items-start gap-3 cursor-pointer"
-                      >
-                        <span className="w-1 self-stretch rounded-full shrink-0" style={{ backgroundColor: apt.service_color }} />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[12px] font-semibold tabular-nums">
-                              {view === 'week' ? `${apt.date} · ` : ''}
-                              {apt.start_time} – {apt.end_time}
-                            </span>
-                            <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${meta.bg} ${meta.ink}`}>{meta.label}</span>
-                          </div>
-                          <div className="text-[14px] font-semibold mt-1 truncate">{apt.customer_name}</div>
-                          <div className="text-[12px] text-[#5f6672] flex justify-between mt-0.5">
-                            <span className="truncate">{apt.service_name}</span>
-                            <span className="tabular-nums font-medium text-[#111827]">{formatMoney(apt.service_price_cents)}</span>
-                          </div>
-                        </div>
-                      </motion.button>
-                    );
-                  })
+              {/* Time Grid Body */}
+              <div className="relative grid" style={{ gridTemplateColumns: `76px repeat(${Math.max(1, visibleProfs.length)}, minmax(180px, 1fr))`, height: `${HOURS.length * HOUR_HEIGHT}px` }}>
+                {/* Left Time Axis */}
+                <div className="border-r border-[#f2f2f2] relative">
+                  {HOURS.map((h) => (
+                    <div key={h} style={{ height: `${HOUR_HEIGHT}px` }} className="pr-2.5 pt-1 text-right text-[11px] font-medium text-[#5f6672] tabular-nums">
+                      {String(h).padStart(2, '0')}:00
+                    </div>
+                  ))}
+                </div>
+
+                {/* Columns */}
+                {visibleProfs.map((prof: any) => {
+                  const profApts = filteredAppointments.filter((a: any) => a.professional_id === prof.id);
+                  return (
+                    <div key={prof.id} className="relative border-r border-[#f2f2f2]">
+                      {HOURS.map((h) => (
+                        <div
+                          key={h}
+                          style={{ height: `${HOUR_HEIGHT}px` }}
+                          onClick={() => {
+                            setForm((p) => ({ ...p, professional_id: prof.id, date, time: `${String(h).padStart(2, '0')}:00` }));
+                            setCreateOpen(true);
+                          }}
+                          className="border-b border-[#f2f2f2] hover:bg-[#fdf2f7]/30 transition-colors cursor-pointer"
+                        />
+                      ))}
+                      {profApts.map((apt: any) => renderEventCard(apt))}
+                    </div>
+                  );
+                })}
+
+                {/* Live Current Time Line */}
+                {date === todayStr && showNowLine && (
+                  <div style={{ top: `${nowTopPx}px` }} className="absolute inset-x-0 z-20 pointer-events-none flex items-center">
+                    <span className="ml-1.5 px-2 py-0.5 rounded-full bg-[#111827] text-white text-[10px] font-semibold tabular-nums">
+                      {nowLabel}
+                    </span>
+                    <div className="flex-1 h-[1.5px] bg-[#111827]" />
+                  </div>
                 )}
               </div>
             </div>
-          );
-        })}
+          </div>
+        )}
+
+        {/* WEEK VIEW (7 Days as Columns + Time Grid) */}
+        {view === 'week' && (
+          <div className="overflow-x-auto">
+            <div className="min-w-[780px]">
+              <div className="grid border-b border-[#e5e7eb] bg-[#f9fafb]/50" style={{ gridTemplateColumns: '76px repeat(7, minmax(110px, 1fr))' }}>
+                <div className="px-2 py-3 text-[11px] font-medium text-[#5f6672] border-r border-[#f2f2f2] text-center">Hora</div>
+                {weekDays.map((d) => {
+                  const ymd = toYMD(d);
+                  const isToday = ymd === todayStr;
+                  return (
+                    <button
+                      key={ymd}
+                      onClick={() => { setDate(ymd); setView('day'); }}
+                      className="py-2.5 px-2 border-r border-[#f2f2f2] flex items-center justify-center gap-1.5 hover:bg-[#f3f4f6]/60 cursor-pointer"
+                    >
+                      <span className="text-[12px] font-medium text-[#5f6672]">{WEEKDAY_SHORT[d.getDay()]}</span>
+                      <span className={`w-6 h-6 rounded-full text-[12px] font-semibold flex items-center justify-center tabular-nums ${isToday ? 'bg-[#111827] text-white' : 'bg-[#f3f4f6] text-[#111827]'}`}>
+                        {d.getDate()}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative grid" style={{ gridTemplateColumns: '76px repeat(7, minmax(110px, 1fr))', height: `${HOURS.length * HOUR_HEIGHT}px` }}>
+                <div className="border-r border-[#f2f2f2]">
+                  {HOURS.map((h) => (
+                    <div key={h} style={{ height: `${HOUR_HEIGHT}px` }} className="pr-2.5 pt-1 text-right text-[11px] font-medium text-[#5f6672] tabular-nums">
+                      {String(h).padStart(2, '0')}:00
+                    </div>
+                  ))}
+                </div>
+
+                {weekDays.map((d) => {
+                  const ymd = toYMD(d);
+                  const dayApts = filteredAppointments.filter((a: any) => a.date === ymd);
+                  return (
+                    <div key={ymd} className="relative border-r border-[#f2f2f2]">
+                      {HOURS.map((h) => (
+                        <div key={h} style={{ height: `${HOUR_HEIGHT}px` }} className="border-b border-[#f2f2f2]" />
+                      ))}
+                      {dayApts.map((apt: any) => renderEventCard(apt, true))}
+                    </div>
+                  );
+                })}
+
+                {showNowLine && (
+                  <div style={{ top: `${nowTopPx}px` }} className="absolute inset-x-0 z-20 pointer-events-none flex items-center">
+                    <span className="ml-1.5 px-2 py-0.5 rounded-full bg-[#111827] text-white text-[10px] font-semibold tabular-nums">
+                      {nowLabel}
+                    </span>
+                    <div className="flex-1 h-[1.5px] bg-[#111827]" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MONTH VIEW */}
+        {view === 'month' && (
+          <div className="p-3">
+            <div className="grid grid-cols-7 text-center text-[12px] font-semibold text-[#5f6672] pb-2">
+              {WEEKDAY_SHORT.map((d) => <div key={d}>{d}</div>)}
+            </div>
+            <div className="grid grid-cols-7 border-t border-l border-[#e5e7eb]">
+              {miniDays.map((cell, idx) => {
+                const ymd = toYMD(cell.date);
+                const dayApts = filteredAppointments.filter((a: any) => a.date === ymd);
+                const isToday = ymd === todayStr;
+                return (
+                  <div
+                    key={idx}
+                    onClick={() => { setDate(ymd); setView('day'); }}
+                    className={`min-h-[104px] border-r border-b border-[#e5e7eb] p-1.5 cursor-pointer hover:bg-[#f9fafb] ${cell.inMonth ? 'bg-white' : 'bg-[#f9fafb]/60'}`}
+                  >
+                    <div className={`w-6 h-6 rounded-full text-[11px] font-semibold flex items-center justify-center tabular-nums mb-1 ${isToday ? 'bg-[#111827] text-white' : cell.inMonth ? 'text-[#111827]' : 'text-[#9ca3af]'}`}>
+                      {cell.date.getDate()}
+                    </div>
+                    <div className="space-y-1">
+                      {dayApts.slice(0, 3).map((apt: any) => (
+                        <div
+                          key={apt.id}
+                          style={{ backgroundColor: hexToRgba(apt.service_color, 0.16), borderColor: hexToRgba(apt.service_color, 0.35) }}
+                          className="px-1.5 py-0.5 rounded border text-[10px] font-medium truncate tabular-nums"
+                        >
+                          {apt.start_time} {apt.customer_name}
+                        </div>
+                      ))}
+                      {dayApts.length > 3 && (
+                        <div className="text-[10px] text-[#5f6672] font-semibold px-1">+{dayApts.length - 3} más</div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Mobile Filters Sheet */}
+      <BottomSheet open={mobileFiltersOpen} onClose={() => setMobileFiltersOpen(false)} title="Calendario y filtros">
+        {SidebarContent}
+      </BottomSheet>
 
       {/* Appointment Detail & Reschedule Sheet */}
       <BottomSheet open={Boolean(selectedApt)} onClose={() => setSelectedApt(null)} title={selectedApt?.customer_name || 'Cita'} subtitle={selectedApt ? `${selectedApt.service_name} · ${selectedApt.start_time} (${selectedApt.estimated_duration_minutes} min)` : undefined}>
@@ -298,7 +739,7 @@ export default function AgendaPage() {
         )}
       </BottomSheet>
 
-      {/* Create Appointment Sheet (Same smart slot-locking flow as public portal) */}
+      {/* Create Appointment Sheet */}
       <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="Nueva cita interna" subtitle="Mismo flujo con bloqueo automático de horarios.">
         <form onSubmit={handleCreate} className="space-y-3">
           <div>
