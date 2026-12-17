@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import {
   BarChart3,
+  Bell,
   Building2,
   CalendarDays,
   Clock3,
@@ -31,6 +32,7 @@ export default function SalonLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [muted, setMuted] = useState(() => isSoundMuted());
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     if (!user?.agency_id) return;
@@ -43,6 +45,7 @@ export default function SalonLayout() {
       if (payload.actorUserId && payload.actorUserId === user.id) {
         return;
       }
+      setUnreadCount((c) => c + 1);
       playNotificationSound();
       toast.info(payload.title, { description: payload.message });
     });
@@ -51,7 +54,7 @@ export default function SalonLayout() {
       echo.leave(`agency.${user.agency_id}`);
       echo.disconnect();
     };
-  }, [user?.agency_id]);
+  }, [user?.agency_id, user?.id]);
 
   const toggleSound = () => {
     const next = !muted;
@@ -83,6 +86,7 @@ export default function SalonLayout() {
     { label: 'Planes', href: '/superadmin/planes', icon: Layers, show: isSuperadmin },
   ].filter((i) => i.show);
 
+  const allDockItems = [...navItems, ...adminItems];
   const isActive = (href: string) => location.pathname.startsWith(href);
 
   const handleLogout = async () => {
@@ -95,123 +99,113 @@ export default function SalonLayout() {
     navigate('/superadmin/negocios');
   };
 
+  const initials = user.name
+    .split(' ')
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
   return (
-    <div className="min-h-dvh bg-[#f9fafb] text-[#111827] flex flex-col md:flex-row">
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:w-[230px] md:shrink-0 md:flex-col md:border-r md:border-[#e5e7eb] md:bg-[#f9fafb] md:px-3 md:py-5">
-        <div className="px-2 mb-5 flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-md bg-[#b8336a] flex items-center justify-center text-white font-semibold text-xs">
+    <div className="min-h-dvh bg-[#f5f5f7] text-[#111827] flex flex-col md:flex-row">
+      {/* Desktop Floating Vertical Dock */}
+      <aside className="hidden md:flex md:w-[82px] md:shrink-0 md:flex-col md:items-center md:justify-between md:py-5 md:px-2 sticky top-0 h-dvh z-30">
+        {/* Top Brand Mark */}
+        <div className="flex flex-col items-center gap-3">
+          <Link
+            to="/agenda"
+            title={user.agency?.name || 'Estudio Aura'}
+            className="w-10 h-10 rounded-2xl bg-[#111827] text-white flex items-center justify-center font-bold text-xs shadow-sm"
+          >
             {user.agency?.name?.slice(0, 2).toUpperCase() || 'EA'}
-          </div>
-          <div className="min-w-0">
-            <div className="text-[14px] font-semibold text-[#111827] truncate">
-              {user.agency?.name || 'Estudio Aura'}
-            </div>
-            <div className="text-[11px] text-[#5f6672] truncate">Atelier Cloud</div>
-          </div>
+          </Link>
+
+          <Link
+            to={`/reservar/${user.agency?.slug || 'estudio-aura'}`}
+            title="Abrir portal público"
+            className="w-9 h-9 rounded-full bg-white border border-[#e5e7eb] text-[#5f6672] hover:text-[#111827] flex items-center justify-center shadow-2xs transition-colors"
+          >
+            <ExternalLink className="w-4 h-4" />
+          </Link>
         </div>
 
-        {branches.length > 0 && (
-          <div className="px-1 mb-5">
-            <label className="block text-[11px] font-medium text-[#5f6672] px-1.5 mb-1">Sucursal activa</label>
-            <div className="relative">
-              <Building2 className="w-3.5 h-3.5 text-[#5f6672] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <select
-                value={currentBranch?.id ?? ''}
-                onChange={(e) => void switchBranch(Number(e.target.value))}
-                className="w-full h-8 pl-8 pr-2 text-[13px] font-medium bg-white border border-[#e5e7eb] rounded-md text-[#111827] focus:outline-none focus:border-[#b8336a] cursor-pointer"
-              >
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        )}
-
-        <nav className="flex-1 space-y-1">
-          {navItems.map((item) => {
+        {/* Center Floating Icon Dock Pill */}
+        <nav className="bg-white/95 backdrop-blur-md border border-[#e5e7eb] rounded-2xl p-1.5 shadow-sm flex flex-col items-center gap-1 max-h-[65dvh] overflow-y-auto">
+          {allDockItems.map((item, idx) => {
             const active = isActive(item.href);
             const Icon = item.icon;
+            const showDivider = idx === navItems.length && adminItems.length > 0;
             return (
-              <Link
-                key={item.href}
-                to={item.href}
-                className={`flex items-center gap-2.5 h-8 px-2.5 rounded-md text-[14px] transition-colors ${
-                  active ? 'bg-[#fdf2f7] text-[#6b1d3e] font-medium' : 'text-[#5f6672] hover:bg-[#f3f4f6] hover:text-[#111827]'
-                }`}
-              >
-                <Icon className={`w-4 h-4 ${active ? 'text-[#b8336a]' : 'text-[#5f6672]'}`} />
-                <span>{item.label}</span>
-              </Link>
+              <div key={item.href} className="flex flex-col items-center w-full">
+                {showDivider && <div className="w-6 h-px bg-[#e5e7eb] my-1" />}
+                <Link
+                  to={item.href}
+                  title={item.label}
+                  className="group relative w-10 h-10 rounded-xl flex items-center justify-center transition-colors"
+                >
+                  {active && (
+                    <motion.div
+                      layoutId="desktop-dock-pill"
+                      transition={springPresets.snappy}
+                      className="absolute inset-0 bg-[#fdf2f7] border border-[#f8dbe8] rounded-xl -z-10"
+                    />
+                  )}
+                  <Icon
+                    className={`w-[18px] h-[18px] transition-transform group-hover:scale-110 ${
+                      active ? 'text-[#b8336a]' : 'text-[#5f6672] group-hover:text-[#111827]'
+                    }`}
+                  />
+                  {/* Floating tooltip label on hover */}
+                  <span className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all absolute left-12 px-2.5 py-1 rounded-lg bg-[#111827] text-white text-[11px] font-medium whitespace-nowrap shadow-sm z-50">
+                    {item.label}
+                  </span>
+                </Link>
+              </div>
             );
           })}
-
-          {adminItems.length > 0 && (
-            <div className="pt-4 mt-4 border-t border-[#e5e7eb] space-y-1">
-              <div className="px-2.5 pb-1 text-[11px] font-medium text-[#5f6672]">Administración</div>
-              {adminItems.map((item) => {
-                const active = isActive(item.href);
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    to={item.href}
-                    className={`flex items-center gap-2.5 h-8 px-2.5 rounded-md text-[14px] transition-colors ${
-                      active
-                        ? 'bg-[#fdf2f7] text-[#6b1d3e] font-medium'
-                        : 'text-[#5f6672] hover:bg-[#f3f4f6] hover:text-[#111827]'
-                    }`}
-                  >
-                    <Icon className={`w-4 h-4 ${active ? 'text-[#b8336a]' : 'text-[#5f6672]'}`} />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="pt-4 mt-4 border-t border-[#e5e7eb]">
-            <Link
-              to={`/reservar/${user.agency?.slug || 'estudio-aura'}`}
-              className="flex items-center justify-between h-8 px-2.5 rounded-md text-[13px] text-[#5f6672] hover:bg-[#f3f4f6] hover:text-[#111827]"
-            >
-              <span>Ver portal público</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </Link>
-          </div>
         </nav>
 
-        <div className="pt-3 border-t border-[#e5e7eb] px-2 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-[13px] font-medium text-[#111827] truncate">{user.name}</div>
-            <div className="text-[11px] text-[#5f6672] truncate">{roleLabels[user.role] || user.role}</div>
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={toggleSound}
-              title={muted ? 'Activar sonido' : 'Silenciar notificaciones'}
-              className="w-8 h-8 rounded-md flex items-center justify-center text-[#5f6672] hover:bg-[#f3f4f6] hover:text-[#111827] cursor-pointer"
-            >
-              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#b8336a]" />}
-            </button>
-            <button
-              onClick={() => void handleLogout()}
-              title="Cerrar sesión"
-              className="w-8 h-8 rounded-md flex items-center justify-center text-[#5f6672] hover:bg-[#f3f4f6] hover:text-[#111827] cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
+        {/* Bottom Floating Utility Pills */}
+        <div className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setUnreadCount(0)}
+            title="Notificaciones en vivo"
+            className="relative w-10 h-10 rounded-full bg-white border border-[#e5e7eb] text-[#111827] flex items-center justify-center shadow-2xs hover:bg-[#f9fafb] cursor-pointer"
+          >
+            <Bell className="w-4 h-4" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#111827] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleSound}
+            title={muted ? 'Activar sonido' : 'Silenciar sonido'}
+            className="w-10 h-10 rounded-full bg-white border border-[#e5e7eb] text-[#5f6672] hover:text-[#111827] flex items-center justify-center shadow-2xs cursor-pointer"
+          >
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#b8336a]" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            title={`${user.name} (${roleLabels[user.role] || user.role}) · Cerrar sesión`}
+            className="group relative w-10 h-10 rounded-full bg-[#fdf2f7] border border-[#f8dbe8] text-[#6b1d3e] font-bold text-xs flex items-center justify-center shadow-2xs cursor-pointer"
+          >
+            <span className="group-hover:hidden">{initials}</span>
+            <LogOut className="w-4 h-4 hidden group-hover:block text-[#c4242a]" />
+          </button>
         </div>
       </aside>
 
       {/* Mobile Top Header */}
       <header className="md:hidden sticky top-0 z-30 h-12 bg-white/95 backdrop-blur-sm border-b border-[#e5e7eb] px-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-6 h-6 rounded-md bg-[#b8336a] flex items-center justify-center text-white font-semibold text-[11px] shrink-0">
+          <div className="w-6 h-6 rounded-lg bg-[#111827] flex items-center justify-center text-white font-semibold text-[11px] shrink-0">
             {user.agency?.name?.slice(0, 2).toUpperCase() || 'EA'}
           </div>
           {branches.length > 1 ? (
@@ -234,26 +228,34 @@ export default function SalonLayout() {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {canAdmin && (
+            <Link to="/reportes" className="text-[11px] px-2 py-1 rounded-md bg-[#f3f4f6] text-[#111827] font-medium">
+              IEC
+            </Link>
+          )}
           {isSuperadmin && (
-            <Link to="/superadmin/negocios" className="text-[11px] px-2 py-1 rounded-md bg-[#f3f4f6] text-[#111827] font-medium">
+            <Link to="/superadmin/negocios" className="text-[11px] px-2 py-1 rounded-md bg-[#fdf2f7] text-[#6b1d3e] font-medium">
               Negocios
             </Link>
           )}
-          {canAdmin && (
-            <Link to="/portal-admin" className="text-[11px] px-2 py-1 rounded-md bg-[#fdf2f7] text-[#6b1d3e] font-medium">
-              Portal
-            </Link>
-          )}
+          <button
+            onClick={toggleSound}
+            aria-label="Sonido"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5f6672]"
+          >
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#b8336a]" />}
+          </button>
           <button
             onClick={() => void handleLogout()}
             aria-label="Cerrar sesión"
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-[#5f6672]"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5f6672]"
           >
             <LogOut className="w-4 h-4" />
           </button>
         </div>
       </header>
 
+      {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {impersonating.active && (
           <div className="bg-[#6b1d3e] text-white px-4 py-2 text-[13px] flex items-center justify-between gap-3">
@@ -272,13 +274,39 @@ export default function SalonLayout() {
           </div>
         )}
 
-        <main className="flex-1 px-4 py-5 md:px-8 md:py-7 pb-24 md:pb-8 max-w-6xl w-full mx-auto">
+        {/* Desktop Compact Context Bar (Agency + Branch Switcher) */}
+        <div className="hidden md:flex items-center justify-between px-8 pt-5 pb-1 max-w-7xl w-full mx-auto">
+          <div className="flex items-center gap-2 text-[13px] text-[#5f6672]">
+            <span className="font-semibold text-[#111827]">{user.agency?.name || 'Estudio Aura'}</span>
+            <span>·</span>
+            <span>{user.name} ({roleLabels[user.role] || user.role})</span>
+          </div>
+
+          {branches.length > 0 && (
+            <div className="relative">
+              <Building2 className="w-3.5 h-3.5 text-[#5f6672] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                value={currentBranch?.id ?? ''}
+                onChange={(e) => void switchBranch(Number(e.target.value))}
+                className="h-8 pl-8 pr-3 text-[12px] font-medium bg-white border border-[#e5e7eb] rounded-full text-[#111827] focus:outline-none focus:border-[#b8336a] cursor-pointer"
+              >
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        <main className="flex-1 px-4 py-4 md:px-8 md:py-5 pb-24 md:pb-8 max-w-7xl w-full mx-auto">
           <Outlet />
         </main>
       </div>
 
-      {/* Mobile Bottom Tab Bar */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#e5e7eb] pb-[env(safe-area-inset-bottom)]">
+      {/* Mobile Floating Bottom Dock */}
+      <nav className="md:hidden fixed bottom-3 inset-x-3 z-30 bg-white/95 backdrop-blur-md border border-[#e5e7eb] rounded-2xl shadow-md pb-[env(safe-area-inset-bottom)]">
         <div className="flex items-center justify-around h-14 px-2">
           {navItems.map((item) => {
             const active = isActive(item.href);
@@ -287,7 +315,7 @@ export default function SalonLayout() {
               <Link
                 key={item.href}
                 to={item.href}
-                className="relative flex flex-col items-center justify-center min-w-[56px] h-11 rounded-xl px-2"
+                className="relative flex flex-col items-center justify-center min-w-[52px] h-11 rounded-xl px-2"
               >
                 {active && (
                   <motion.div
