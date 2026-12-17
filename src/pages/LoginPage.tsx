@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import { springPresets } from '@/lib/format';
 
 function SalonIllustration() {
@@ -75,6 +76,7 @@ function SalonIllustration() {
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const [mode, setMode] = useState<'login' | 'demo'>('login');
   const [email, setEmail] = useState('');
@@ -107,7 +109,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-dvh relative overflow-hidden bg-gradient-to-br from-[#fde2ee] via-[#f9c6dc] to-[#f4a8c7] flex items-center justify-center p-4">
+    <div
+      className="min-h-dvh relative overflow-hidden flex items-center justify-center p-4"
+      style={{ background: theme.bgGradient }}
+    >
       {/* Soft pastel ambient circles */}
       <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-white/35 blur-2xl pointer-events-none" />
       <div className="absolute -bottom-28 -right-20 w-96 h-96 rounded-full bg-[#f472b6]/20 blur-2xl pointer-events-none" />
@@ -149,11 +154,12 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          {/* Organic vertical wave divider into the right pastel-rose panel */}
+          {/* Organic vertical wave divider into the right themed panel */}
           <svg
             viewBox="0 0 80 540"
             preserveAspectRatio="none"
-            className="hidden md:block absolute top-0 -right-[1px] h-full w-16 text-[#d86b95] pointer-events-none"
+            className="hidden md:block absolute top-0 -right-[1px] h-full w-16 pointer-events-none"
+            style={{ color: theme.primary }}
           >
             <path
               fill="currentColor"
@@ -162,8 +168,11 @@ export default function LoginPage() {
           </svg>
         </div>
 
-        {/* RIGHT: Pastel Rose Form Panel */}
-        <div className="md:col-span-6 bg-[#d86b95] text-white p-7 md:p-10 flex flex-col justify-center relative">
+        {/* RIGHT: Themed Form Panel */}
+        <div
+          className="md:col-span-6 text-white p-7 md:p-10 flex flex-col justify-center relative"
+          style={{ backgroundColor: theme.primary }}
+        >
           <AnimatePresence mode="wait">
             {mode === 'login' ? (
               <motion.div

@@ -1,9 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { ThemeProvider } from '@/context/ThemeContext';
 import SalonLayout from '@/layouts/SalonLayout';
 import AgendaPage from '@/pages/AgendaPage';
 import CommissionsPage from '@/pages/CommissionsPage';
+import ConfiguracionPage from '@/pages/ConfiguracionPage';
 import CustomersPage from '@/pages/CustomersPage';
 import InventoryPage from '@/pages/InventoryPage';
 import LoginPage from '@/pages/LoginPage';
@@ -25,30 +27,33 @@ function ProtectedRoutes() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<PublicPortalPage />} />
-          <Route path="/reservar/:agencySlug" element={<PublicPortalPage />} />
-          <Route path="/login" element={<LoginPage />} />
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<PublicPortalPage />} />
+            <Route path="/reservar/:agencySlug" element={<PublicPortalPage />} />
+            <Route path="/login" element={<LoginPage />} />
 
-          <Route element={<ProtectedRoutes />}>
-            <Route path="/dashboard" element={<Navigate to="/agenda" replace />} />
-            <Route path="/agenda" element={<AgendaPage />} />
-            <Route path="/clientes" element={<CustomersPage />} />
-            <Route path="/caja" element={<PosPage />} />
-            <Route path="/comisiones" element={<CommissionsPage />} />
-            <Route path="/wallet" element={<WalletPage />} />
-            <Route path="/inventario" element={<InventoryPage />} />
-            <Route path="/reportes" element={<ReportsPage />} />
-            <Route path="/operaciones" element={<OperationsPage />} />
-            <Route path="/portal-admin" element={<PortalAdminPage />} />
-            <Route path="/superadmin/negocios" element={<SuperadminAgenciesPage />} />
-            <Route path="/superadmin/planes" element={<SuperadminPlansPage />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-      <Toaster position="top-center" richColors />
-    </AuthProvider>
+            <Route element={<ProtectedRoutes />}>
+              <Route path="/dashboard" element={<Navigate to="/agenda" replace />} />
+              <Route path="/agenda" element={<AgendaPage />} />
+              <Route path="/clientes" element={<CustomersPage />} />
+              <Route path="/caja" element={<PosPage />} />
+              <Route path="/comisiones" element={<CommissionsPage />} />
+              <Route path="/wallet" element={<WalletPage />} />
+              <Route path="/inventario" element={<InventoryPage />} />
+              <Route path="/reportes" element={<ReportsPage />} />
+              <Route path="/operaciones" element={<OperationsPage />} />
+              <Route path="/portal-admin" element={<PortalAdminPage />} />
+              <Route path="/configuracion" element={<ConfiguracionPage />} />
+              <Route path="/superadmin/negocios" element={<SuperadminAgenciesPage />} />
+              <Route path="/superadmin/planes" element={<SuperadminPlansPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+        <Toaster position="top-center" richColors />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   LogOut,
   Package,
+  Palette,
   Percent,
   ShieldAlert,
   Store,
@@ -85,6 +86,7 @@ export default function SalonLayout() {
     { label: 'Reportes e IEC', href: '/reportes', icon: BarChart3, show: canAdmin },
     { label: 'Horarios y Correos', href: '/operaciones', icon: Clock3, show: canAdmin },
     { label: 'Portal Web', href: '/portal-admin', icon: Globe, show: canAdmin },
+    { label: 'Configuración', href: '/configuracion', icon: Palette, show: canAdmin },
     { label: 'Negocios', href: '/superadmin/negocios', icon: Store, show: isSuperadmin },
     { label: 'Planes', href: '/superadmin/planes', icon: Layers, show: isSuperadmin },
   ].filter((i) => i.show);
@@ -110,7 +112,7 @@ export default function SalonLayout() {
     .toUpperCase();
 
   return (
-    <div className="min-h-dvh bg-[#f5f5f7] text-[#111827] flex flex-col md:flex-row">
+    <div className="min-h-dvh flex flex-col md:flex-row" style={{ backgroundColor: 'var(--theme-bg)', color: 'var(--theme-text)' }}>
       {/* Desktop Floating Vertical Dock */}
       <aside className="hidden md:flex md:w-[82px] md:shrink-0 md:flex-col md:items-center md:justify-between md:py-5 md:px-2 sticky top-0 h-dvh z-30">
         {/* Top Brand Mark */}
@@ -118,7 +120,8 @@ export default function SalonLayout() {
           <Link
             to="/agenda"
             title={user.agency?.name || 'Estudio Aura'}
-            className="w-10 h-10 rounded-2xl bg-[#111827] text-white flex items-center justify-center font-bold text-xs shadow-sm"
+            className="w-10 h-10 rounded-2xl text-white flex items-center justify-center font-bold text-xs shadow-sm"
+            style={{ backgroundColor: 'var(--theme-primary-dark)' }}
           >
             {user.agency?.name?.slice(0, 2).toUpperCase() || 'EA'}
           </Link>
@@ -126,21 +129,25 @@ export default function SalonLayout() {
           <Link
             to={`/reservar/${user.agency?.slug || 'estudio-aura'}`}
             title="Abrir portal público"
-            className="w-9 h-9 rounded-full bg-white border border-[#e5e7eb] text-[#5f6672] hover:text-[#111827] flex items-center justify-center shadow-2xs transition-colors"
+            className="w-9 h-9 rounded-full border flex items-center justify-center shadow-2xs transition-colors"
+            style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text-muted)' }}
           >
             <ExternalLink className="w-4 h-4" />
           </Link>
         </div>
 
         {/* Center Floating Icon Dock Pill */}
-        <nav className="bg-white/95 backdrop-blur-md border border-[#e5e7eb] rounded-2xl p-1.5 shadow-sm flex flex-col items-center gap-1 max-h-[65dvh] overflow-y-auto">
+        <nav
+          className="backdrop-blur-md border rounded-2xl p-1.5 shadow-sm flex flex-col items-center gap-1 max-h-[65dvh] overflow-y-auto"
+          style={{ backgroundColor: 'rgba(255,255,255,0.92)', borderColor: 'var(--theme-border)' }}
+        >
           {allDockItems.map((item, idx) => {
             const active = isActive(item.href);
             const Icon = item.icon;
             const showDivider = idx === navItems.length && adminItems.length > 0;
             return (
               <div key={item.href} className="flex flex-col items-center w-full">
-                {showDivider && <div className="w-6 h-px bg-[#e5e7eb] my-1" />}
+                {showDivider && <div className="w-6 h-px my-1" style={{ backgroundColor: 'var(--theme-border)' }} />}
                 <Link
                   to={item.href}
                   title={item.label}
@@ -150,16 +157,19 @@ export default function SalonLayout() {
                     <motion.div
                       layoutId="desktop-dock-pill"
                       transition={springPresets.snappy}
-                      className="absolute inset-0 bg-[#fdf2f7] border border-[#f8dbe8] rounded-xl -z-10"
+                      className="absolute inset-0 border rounded-xl -z-10"
+                      style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}
                     />
                   )}
                   <Icon
-                    className={`w-[18px] h-[18px] transition-transform group-hover:scale-110 ${
-                      active ? 'text-[#b8336a]' : 'text-[#5f6672] group-hover:text-[#111827]'
-                    }`}
+                    className="w-[18px] h-[18px] transition-transform group-hover:scale-110"
+                    style={{ color: active ? 'var(--theme-primary-dark)' : 'var(--theme-text-muted)' }}
                   />
                   {/* Floating tooltip label on hover */}
-                  <span className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all absolute left-12 px-2.5 py-1 rounded-lg bg-[#111827] text-white text-[11px] font-medium whitespace-nowrap shadow-sm z-50">
+                  <span
+                    className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all absolute left-12 px-2.5 py-1 rounded-lg text-white text-[11px] font-medium whitespace-nowrap shadow-sm z-50"
+                    style={{ backgroundColor: 'var(--theme-primary-deep)' }}
+                  >
                     {item.label}
                   </span>
                 </Link>
@@ -174,11 +184,15 @@ export default function SalonLayout() {
             type="button"
             onClick={() => setUnreadCount(0)}
             title="Notificaciones en vivo"
-            className="relative w-10 h-10 rounded-full bg-white border border-[#e5e7eb] text-[#111827] flex items-center justify-center shadow-2xs hover:bg-[#f9fafb] cursor-pointer"
+            className="relative w-10 h-10 rounded-full border flex items-center justify-center shadow-2xs cursor-pointer"
+            style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#111827] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+              <span
+                className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-white text-[10px] font-bold flex items-center justify-center tabular-nums"
+                style={{ backgroundColor: 'var(--theme-primary-dark)' }}
+              >
                 {unreadCount}
               </span>
             )}
@@ -188,16 +202,18 @@ export default function SalonLayout() {
             type="button"
             onClick={toggleSound}
             title={muted ? 'Activar sonido' : 'Silenciar sonido'}
-            className="w-10 h-10 rounded-full bg-white border border-[#e5e7eb] text-[#5f6672] hover:text-[#111827] flex items-center justify-center shadow-2xs cursor-pointer"
+            className="w-10 h-10 rounded-full border flex items-center justify-center shadow-2xs cursor-pointer"
+            style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text-muted)' }}
           >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#b8336a]" />}
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" style={{ color: 'var(--theme-primary)' }} />}
           </button>
 
           <button
             type="button"
             onClick={() => void handleLogout()}
             title={`${user.name} (${roleLabels[user.role] || user.role}) · Cerrar sesión`}
-            className="group relative w-10 h-10 rounded-full bg-[#fdf2f7] border border-[#f8dbe8] text-[#6b1d3e] font-bold text-xs flex items-center justify-center shadow-2xs cursor-pointer"
+            className="group relative w-10 h-10 rounded-full border font-bold text-xs flex items-center justify-center shadow-2xs cursor-pointer"
+            style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-deep)' }}
           >
             <span className="group-hover:hidden">{initials}</span>
             <LogOut className="w-4 h-4 hidden group-hover:block text-[#c4242a]" />
@@ -211,18 +227,23 @@ export default function SalonLayout() {
           type="button"
           onClick={() => setMobileMenuOpen(true)}
           aria-label="Menú de usuario"
-          className="pointer-events-auto w-10 h-10 rounded-2xl bg-white border border-[#e5e7eb] shadow-sm text-[#6b1d3e] font-bold text-xs flex items-center justify-center cursor-pointer"
+          className="pointer-events-auto w-10 h-10 rounded-2xl border shadow-sm font-bold text-xs flex items-center justify-center cursor-pointer"
+          style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-deep)' }}
         >
           {initials}
         </button>
 
         {branches.length > 0 && (
-          <div className="pointer-events-auto bg-white/90 backdrop-blur-md border border-[#e5e7eb] rounded-full px-3 h-8 flex items-center shadow-2xs max-w-[180px]">
+          <div
+            className="pointer-events-auto backdrop-blur-md border rounded-full px-3 h-8 flex items-center shadow-2xs max-w-[180px]"
+            style={{ backgroundColor: 'rgba(255,255,255,0.92)', borderColor: 'var(--theme-border)' }}
+          >
             {branches.length > 1 ? (
               <select
                 value={currentBranch?.id ?? ''}
                 onChange={(e) => void switchBranch(Number(e.target.value))}
-                className="text-[12px] font-semibold text-[#111827] bg-transparent focus:outline-none truncate"
+                className="text-[12px] font-semibold bg-transparent focus:outline-none truncate"
+                style={{ color: 'var(--theme-text)' }}
               >
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -231,7 +252,7 @@ export default function SalonLayout() {
                 ))}
               </select>
             ) : (
-              <span className="text-[12px] font-semibold text-[#111827] truncate">
+              <span className="text-[12px] font-semibold truncate" style={{ color: 'var(--theme-text)' }}>
                 {currentBranch?.name || user.agency?.name}
               </span>
             )}
@@ -242,11 +263,15 @@ export default function SalonLayout() {
           type="button"
           onClick={() => setUnreadCount(0)}
           aria-label="Notificaciones"
-          className="pointer-events-auto relative w-10 h-10 rounded-2xl bg-white border border-[#e5e7eb] shadow-sm text-[#111827] flex items-center justify-center cursor-pointer"
+          className="pointer-events-auto relative w-10 h-10 rounded-2xl border shadow-sm flex items-center justify-center cursor-pointer"
+          style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
         >
           <Bell className="w-4 h-4" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#111827] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+            <span
+              className="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full text-white text-[10px] font-bold flex items-center justify-center tabular-nums"
+              style={{ backgroundColor: 'var(--theme-primary-dark)' }}
+            >
               {unreadCount}
             </span>
           )}
@@ -256,7 +281,7 @@ export default function SalonLayout() {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {impersonating.active && (
-          <div className="bg-[#6b1d3e] text-white px-4 py-2 text-[13px] flex items-center justify-between gap-3">
+          <div className="text-white px-4 py-2 text-[13px] flex items-center justify-between gap-3" style={{ backgroundColor: 'var(--theme-primary-deep)' }}>
             <div className="flex items-center gap-2 min-w-0">
               <ShieldAlert className="w-4 h-4 shrink-0" />
               <span className="truncate">
@@ -274,19 +299,20 @@ export default function SalonLayout() {
 
         {/* Desktop Compact Context Bar (Agency + Branch Switcher) */}
         <div className="hidden md:flex items-center justify-between px-8 pt-5 pb-1 max-w-7xl w-full mx-auto">
-          <div className="flex items-center gap-2 text-[13px] text-[#5f6672]">
-            <span className="font-semibold text-[#111827]">{user.agency?.name || 'Estudio Aura'}</span>
+          <div className="flex items-center gap-2 text-[13px]" style={{ color: 'var(--theme-text-muted)' }}>
+            <span className="font-semibold" style={{ color: 'var(--theme-text)' }}>{user.agency?.name || 'Estudio Aura'}</span>
             <span>·</span>
             <span>{user.name} ({roleLabels[user.role] || user.role})</span>
           </div>
 
           {branches.length > 0 && (
             <div className="relative">
-              <Building2 className="w-3.5 h-3.5 text-[#5f6672] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Building2 className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--theme-text-muted)' }} />
               <select
                 value={currentBranch?.id ?? ''}
                 onChange={(e) => void switchBranch(Number(e.target.value))}
-                className="h-8 pl-8 pr-3 text-[12px] font-medium bg-white border border-[#e5e7eb] rounded-full text-[#111827] focus:outline-none focus:border-[#b8336a] cursor-pointer"
+                className="h-8 pl-8 pr-3 text-[12px] font-medium border rounded-full focus:outline-none cursor-pointer"
+                style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
               >
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -304,7 +330,10 @@ export default function SalonLayout() {
       </div>
 
       {/* Mobile Centered Floating Icon Dock */}
-      <nav className="md:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur-md border border-[#e5e7eb] rounded-2xl p-1.5 shadow-lg">
+      <nav
+        className="md:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 backdrop-blur-md border rounded-2xl p-1.5 shadow-lg"
+        style={{ backgroundColor: 'rgba(255,255,255,0.94)', borderColor: 'var(--theme-border)' }}
+      >
         <div className="flex items-center gap-1">
           {navItems.map((item) => {
             const active = isActive(item.href);
@@ -320,10 +349,11 @@ export default function SalonLayout() {
                   <motion.div
                     layoutId="mobile-nav-pill"
                     transition={springPresets.snappy}
-                    className="absolute inset-0 bg-[#fdf2f7] border border-[#f8dbe8] rounded-xl -z-10"
+                    className="absolute inset-0 border rounded-xl -z-10"
+                    style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}
                   />
                 )}
-                <Icon className={`w-[19px] h-[19px] ${active ? 'text-[#b8336a]' : 'text-[#5f6672]'}`} />
+                <Icon className="w-[19px] h-[19px]" style={{ color: active ? 'var(--theme-primary-dark)' : 'var(--theme-text-muted)' }} />
               </Link>
             );
           })}
@@ -333,7 +363,8 @@ export default function SalonLayout() {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Más módulos"
-              className="w-11 h-11 rounded-xl flex items-center justify-center text-[#5f6672] cursor-pointer"
+              className="w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer"
+              style={{ color: 'var(--theme-text-muted)' }}
             >
               <LayoutGrid className="w-[19px] h-[19px]" />
             </button>

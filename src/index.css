@@ -4,6 +4,26 @@
   --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
+:root {
+  --theme-bg: #fdf6f9;
+  --theme-gradient: linear-gradient(135deg, #fde2ee 0%, #f9c6dc 45%, #f4a8c7 100%);
+  --theme-surface: #ffffff;
+  --theme-surface-soft: #fdf2f7;
+  --theme-border: #f3d4e2;
+  --theme-primary: #d86b95;
+  --theme-primary-dark: #b84a76;
+  --theme-primary-deep: #6b1d3e;
+  --theme-primary-light: #fde2ee;
+  --theme-text: #2a1820;
+  --theme-text-muted: #7c5667;
+}
+
+body {
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+  transition: background-color 0.25s ease, color 0.2s ease;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

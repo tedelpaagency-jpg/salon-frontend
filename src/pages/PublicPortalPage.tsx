@@ -19,11 +19,13 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useTheme } from '@/context/ThemeContext';
 import { api } from '@/lib/api';
 import { formatMoney, springPresets } from '@/lib/format';
 
 export default function PublicPortalPage() {
   const { agencySlug } = useParams();
+  const { theme } = useTheme();
   const [data, setData] = useState<any>(null);
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [selectedService, setSelectedService] = useState<any>(null);
@@ -78,7 +80,7 @@ export default function PublicPortalPage() {
   }
 
   const { agency, branches, categories, products, professionals, site } = data;
-  const brandColor = site?.primary_color || '#b8336a';
+  const brandColor = theme.primary;
   const progressPct = step === 5 ? 100 : (step / 4) * 100;
 
   const filteredServices = categories.flatMap((cat: any) =>
@@ -150,16 +152,19 @@ export default function PublicPortalPage() {
   ];
 
   return (
-    <div className="min-h-dvh bg-white text-[#111827] flex flex-col scroll-smooth">
+    <div className="min-h-dvh flex flex-col scroll-smooth" style={{ backgroundColor: theme.bgPage, color: theme.text }}>
       {/* Minimal Editorial Top Header (Centered Brand) */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#f2f2f2]">
+      <header
+        className="sticky top-0 z-30 backdrop-blur-md border-b"
+        style={{ backgroundColor: 'rgba(255,255,255,0.92)', borderColor: theme.border }}
+      >
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
-          <nav className="hidden md:flex items-center gap-5 text-[12px] font-medium text-[#5f6672]">
-            <a href="#inicio" className="hover:text-[#111827]">Inicio</a>
-            {site?.show_services !== false && <a href="#servicios" className="hover:text-[#111827]">Servicios</a>}
-            {site?.show_products !== false && products.length > 0 && <a href="#productos" className="hover:text-[#111827]">Productos</a>}
-            <a href="#conocenos" className="hover:text-[#111827]">Conócenos</a>
-            <a href="#contactanos" className="hover:text-[#111827]">Contáctanos</a>
+          <nav className="hidden md:flex items-center gap-5 text-[12px] font-medium" style={{ color: theme.textMuted }}>
+            <a href="#inicio" className="hover:opacity-80">Inicio</a>
+            {site?.show_services !== false && <a href="#servicios" className="hover:opacity-80">Servicios</a>}
+            {site?.show_products !== false && products.length > 0 && <a href="#productos" className="hover:opacity-80">Productos</a>}
+            <a href="#conocenos" className="hover:opacity-80">Conócenos</a>
+            <a href="#contactanos" className="hover:opacity-80">Contáctanos</a>
           </nav>
 
           <a href="#inicio" className="text-[20px] font-bold tracking-tight lowercase flex items-baseline">
@@ -170,14 +175,15 @@ export default function PublicPortalPage() {
           <div className="flex items-center gap-2">
             <a
               href="#booking-card"
-              className="md:hidden text-[12px] font-semibold px-3 py-1.5 rounded-md text-white"
-              style={{ backgroundColor: brandColor }}
+              className="md:hidden text-[12px] font-semibold px-3 py-1.5 rounded-full text-white"
+              style={{ backgroundColor: theme.primaryDark }}
             >
               Reservar
             </a>
             <Link
               to="/login"
-              className="text-[12px] font-medium px-3 py-1.5 rounded-md border border-[#e5e7eb] text-[#111827] hover:bg-[#f9fafb]"
+              className="text-[12px] font-medium px-3.5 py-1.5 rounded-full border transition-colors"
+              style={{ borderColor: theme.border, color: theme.text, backgroundColor: theme.surfaceSoft }}
             >
               Acceso Staff
             </Link>
@@ -185,35 +191,40 @@ export default function PublicPortalPage() {
         </div>
       </header>
 
-      {/* HERO BANNER WITH FLOATING BOOKING FORM ON THE RIGHT */}
-      <section id="inicio" className="relative bg-[#f6f6f7] overflow-hidden">
-        <div className="max-w-6xl mx-auto relative min-h-[520px] md:min-h-[580px] flex flex-col md:block">
-          {/* Full-bleed Hero Image */}
-          <div className="h-[260px] md:h-full md:absolute md:inset-y-0 md:left-0 md:w-[68%] overflow-hidden">
-            <img
-              src={site?.hero_image_url || '/images/demo/hero-salon.jpg'}
-              alt={agency.name}
-              className="w-full h-full object-cover"
-              decoding="async"
-            />
-          </div>
+      {/* HERO BANNER: FULL-SIZE EDGE-TO-EDGE BACKGROUND + FLOATING BOOKING FORM ON THE RIGHT */}
+      <section id="inicio" className="relative overflow-hidden md:min-h-[600px]">
+        {/* Full-bleed Hero Image across 100% width & height */}
+        <div className="h-[250px] md:h-full md:absolute md:inset-0 overflow-hidden">
+          <img
+            src={site?.hero_image_url || '/images/demo/hero-salon.jpg'}
+            alt={agency.name}
+            className="w-full h-full object-cover"
+            decoding="async"
+          />
+          <div
+            className="hidden md:block absolute inset-0"
+            style={{
+              background: `linear-gradient(90deg, rgba(20,10,15,0.18) 0%, rgba(20,10,15,0.06) 50%, rgba(20,10,15,0.28) 100%)`,
+            }}
+          />
+        </div>
 
-          {/* Overlapping White Floating Booking Card on the Right */}
-          <div className="relative z-10 px-4 py-6 md:py-12 md:flex md:justify-end">
-            <div
-              id="booking-card"
-              className="w-full md:w-[430px] bg-white border border-[#e5e7eb] shadow-xl rounded-xl overflow-hidden"
-            >
-              {/* Top accent bar */}
-              <div className="h-1 bg-[#f8dbe8]">
-                <motion.div
-                  className="h-full"
-                  style={{ backgroundColor: brandColor }}
-                  initial={false}
-                  animate={{ width: `${progressPct}%` }}
-                  transition={springPresets.smooth}
-                />
-              </div>
+        <div className="max-w-6xl mx-auto relative z-10 px-4 py-6 md:py-12 md:min-h-[600px] flex items-center justify-end">
+          <div
+            id="booking-card"
+            className="w-full md:w-[430px] border shadow-2xl rounded-2xl overflow-hidden"
+            style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+          >
+            {/* Top accent bar */}
+            <div className="h-1.5" style={{ backgroundColor: theme.primaryLight }}>
+              <motion.div
+                className="h-full"
+                style={{ backgroundColor: theme.primaryDark }}
+                initial={false}
+                animate={{ width: `${progressPct}%` }}
+                transition={springPresets.smooth}
+              />
+            </div>
 
               <div className="px-6 pt-5 pb-3 border-b border-[#f2f2f2] flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -415,7 +426,6 @@ export default function PublicPortalPage() {
               </div>
             </div>
           </div>
-        </div>
       </section>
 
       {/* CENTERED EDITORIAL STATEMENT + 5-ICON TRUST STRIP */}
@@ -433,9 +443,13 @@ export default function PublicPortalPage() {
           {trustBadges.map((b, i) => {
             const Icon = b.icon;
             return (
-              <div key={i} className="border border-[#f2f2f2] bg-[#fafafa] rounded-lg py-4 px-2 flex flex-col items-center gap-2">
-                <Icon className="w-5 h-5" style={{ color: brandColor }} />
-                <span className="text-[11px] font-medium text-[#5f6672]">{b.label}</span>
+              <div
+                key={i}
+                className="border rounded-xl py-4 px-2 flex flex-col items-center gap-2"
+                style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+              >
+                <Icon className="w-5 h-5" style={{ color: theme.primaryDark }} />
+                <span className="text-[11px] font-medium" style={{ color: theme.textMuted }}>{b.label}</span>
               </div>
             );
           })}
@@ -453,9 +467,10 @@ export default function PublicPortalPage() {
               loading="lazy"
             />
             <div
-              className={`absolute inset-0 flex flex-col items-center justify-center p-4 text-center transition-colors ${
-                tile.highlight ? 'bg-[#b8336a]/75 text-white' : 'bg-black/35 group-hover:bg-black/45 text-white'
-              }`}
+              className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center transition-colors text-white"
+              style={{
+                backgroundColor: tile.highlight ? `${theme.primaryDark}cc` : 'rgba(20,12,16,0.38)',
+              }}
             >
               <h3 className="text-[18px] font-bold tracking-tight">{tile.title}</h3>
               {tile.href ? (
@@ -476,19 +491,19 @@ export default function PublicPortalPage() {
         ))}
       </section>
 
-      {/* SPLIT BLUSH FEATURE SECTION (CONÓCENOS) */}
-      <section id="conocenos" className="bg-[#fdf2f7]/65 py-14">
+      {/* SPLIT FEATURE SECTION (CONÓCENOS) */}
+      <section id="conocenos" className="py-14" style={{ backgroundColor: theme.surfaceSoft }}>
         <div className="max-w-6xl mx-auto px-4 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
           <div className="md:col-span-6 space-y-4">
             <h2 className="text-[26px] md:text-[32px] font-bold tracking-tight leading-tight">
               {site?.about_title || 'Conócenos'}
             </h2>
-            <p className="text-[14px] text-[#5f6672] leading-relaxed">{site?.about_content}</p>
+            <p className="text-[14px] leading-relaxed" style={{ color: theme.textMuted }}>{site?.about_content}</p>
             {(site?.about_highlights || []).length > 0 && (
               <ul className="space-y-1.5">
                 {site.about_highlights.map((h: string, i: number) => (
-                  <li key={i} className="flex items-center gap-2 text-[13px] text-[#111827]">
-                    <Check className="w-4 h-4 shrink-0" style={{ color: brandColor }} />
+                  <li key={i} className="flex items-center gap-2 text-[13px]">
+                    <Check className="w-4 h-4 shrink-0" style={{ color: theme.primaryDark }} />
                     {h}
                   </li>
                 ))}
@@ -496,8 +511,8 @@ export default function PublicPortalPage() {
             )}
             <a
               href="#booking-card"
-              style={{ backgroundColor: brandColor }}
-              className="inline-flex items-center gap-2 px-5 h-10 rounded-md text-white text-[12px] font-semibold uppercase tracking-wider"
+              style={{ backgroundColor: theme.primaryDark }}
+              className="inline-flex items-center gap-2 px-5 h-10 rounded-full text-white text-[12px] font-semibold uppercase tracking-wider shadow-sm"
             >
               <Sparkles className="w-3.5 h-3.5" /> Reservar ahora
             </a>
@@ -505,13 +520,20 @@ export default function PublicPortalPage() {
 
           <div className="md:col-span-6 grid grid-cols-2 gap-3">
             {professionals.slice(0, 4).map((prof: any) => (
-              <div key={prof.id} className="bg-white border border-[#f8dbe8] rounded-xl p-4 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#fdf2f7] text-[#6b1d3e] font-bold text-xs flex items-center justify-center shrink-0">
+              <div
+                key={prof.id}
+                className="border rounded-2xl p-4 flex items-center gap-3"
+                style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+              >
+                <div
+                  className="w-10 h-10 rounded-full font-bold text-xs flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: theme.surfaceSoft, color: theme.primaryDeep }}
+                >
                   {prof.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('')}
                 </div>
                 <div className="min-w-0">
                   <div className="text-[13px] font-semibold truncate">{prof.name}</div>
-                  <div className="text-[11px] text-[#5f6672] truncate">{prof.specialty || 'Especialista'}</div>
+                  <div className="text-[11px] truncate" style={{ color: theme.textMuted }}>{prof.specialty || 'Especialista'}</div>
                 </div>
               </div>
             ))}
@@ -527,9 +549,12 @@ export default function PublicPortalPage() {
             <div className="inline-flex flex-wrap justify-center gap-1.5">
               <button
                 onClick={() => setActiveCategory('all')}
-                className={`px-3.5 py-1.5 rounded-md text-[12px] font-medium border cursor-pointer ${
-                  activeCategory === 'all' ? 'bg-[#111827] text-white border-[#111827]' : 'bg-white border-[#e5e7eb] text-[#5f6672]'
-                }`}
+                className="px-3.5 py-1.5 rounded-full text-[12px] font-medium border cursor-pointer transition-colors"
+                style={
+                  activeCategory === 'all'
+                    ? { backgroundColor: theme.primaryDark, color: '#ffffff', borderColor: theme.primaryDark }
+                    : { backgroundColor: theme.surface, color: theme.textMuted, borderColor: theme.border }
+                }
               >
                 Todos
               </button>
@@ -537,9 +562,12 @@ export default function PublicPortalPage() {
                 <button
                   key={cat.id}
                   onClick={() => setActiveCategory(String(cat.id))}
-                  className={`px-3.5 py-1.5 rounded-md text-[12px] font-medium border cursor-pointer ${
-                    activeCategory === String(cat.id) ? 'bg-[#111827] text-white border-[#111827]' : 'bg-white border-[#e5e7eb] text-[#5f6672]'
-                  }`}
+                  className="px-3.5 py-1.5 rounded-full text-[12px] font-medium border cursor-pointer transition-colors"
+                  style={
+                    activeCategory === String(cat.id)
+                      ? { backgroundColor: theme.primaryDark, color: '#ffffff', borderColor: theme.primaryDark }
+                      : { backgroundColor: theme.surface, color: theme.textMuted, borderColor: theme.border }
+                  }
                 >
                   {cat.name}
                 </button>
@@ -549,24 +577,31 @@ export default function PublicPortalPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filteredServices.map((svc: any) => (
-              <div key={svc.id} className="border border-[#e5e7eb] rounded-xl overflow-hidden flex flex-col sm:flex-row bg-white">
-                <div className="sm:w-44 aspect-[16/10] sm:aspect-auto bg-[#f9fafb] shrink-0 border-b sm:border-b-0 sm:border-r border-[#e5e7eb]">
+              <div
+                key={svc.id}
+                className="border rounded-2xl overflow-hidden flex flex-col sm:flex-row"
+                style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+              >
+                <div className="sm:w-44 aspect-[16/10] sm:aspect-auto shrink-0 border-b sm:border-b-0 sm:border-r" style={{ borderColor: theme.border, backgroundColor: theme.surfaceSoft }}>
                   <img src={svc.image_url || '/images/demo/service-hair.jpg'} alt={svc.name} className="w-full h-full object-cover" loading="lazy" />
                 </div>
                 <div className="p-4 flex flex-col justify-between gap-3 flex-1">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="text-[11px] font-medium text-[#5f6672]">{svc.categoryName}</span>
+                      <span className="text-[11px] font-medium" style={{ color: theme.textMuted }}>{svc.categoryName}</span>
                       <h3 className="text-[15px] font-semibold mt-0.5">{svc.name}</h3>
-                      <div className="text-[12px] text-[#5f6672] flex items-center gap-1 mt-1 tabular-nums">
+                      <div className="text-[12px] flex items-center gap-1 mt-1 tabular-nums" style={{ color: theme.textMuted }}>
                         <Clock className="w-3.5 h-3.5" /> {svc.duration_minutes} min
                       </div>
                     </div>
-                    <span className="text-[15px] font-bold tabular-nums shrink-0">{formatMoney(svc.price_cents)}</span>
+                    <span className="text-[15px] font-bold tabular-nums shrink-0" style={{ color: theme.primaryDeep }}>
+                      {formatMoney(svc.price_cents)}
+                    </span>
                   </div>
                   <button
                     onClick={() => handleSelectService(svc, true)}
-                    className="w-full h-9 rounded-md border border-[#e5e7eb] hover:border-[#b8336a] hover:text-[#6b1d3e] text-[12px] font-semibold cursor-pointer transition-colors"
+                    className="w-full h-9 rounded-full border text-[12px] font-semibold cursor-pointer transition-colors"
+                    style={{ borderColor: theme.border, backgroundColor: theme.surfaceSoft, color: theme.primaryDeep }}
                   >
                     Reservar este servicio
                   </button>
@@ -579,21 +614,25 @@ export default function PublicPortalPage() {
 
       {/* PRODUCTOS */}
       {site?.show_products !== false && products.length > 0 && (
-        <section id="productos" className="bg-[#f9fafb] border-t border-[#f2f2f2] py-14">
+        <section id="productos" className="border-t py-14" style={{ backgroundColor: theme.surfaceSoft, borderColor: theme.border }}>
           <div className="max-w-6xl mx-auto px-4 space-y-6">
             <div className="text-center space-y-1">
               <h2 className="text-[26px] font-bold tracking-tight">Elige tu Cuidado Ideal</h2>
-              <p className="text-[13px] text-[#5f6672]">Productos disponibles en recepción y durante tu cita.</p>
+              <p className="text-[13px]" style={{ color: theme.textMuted }}>Productos disponibles en recepción y durante tu cita.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {products.map((p: any) => (
-                <div key={p.id} className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden flex flex-col">
-                  <div className="aspect-square bg-[#f9fafb] border-b border-[#f2f2f2] overflow-hidden">
+                <div
+                  key={p.id}
+                  className="border rounded-2xl overflow-hidden flex flex-col"
+                  style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+                >
+                  <div className="aspect-square border-b overflow-hidden" style={{ backgroundColor: theme.surfaceSoft, borderColor: theme.border }}>
                     <img src={p.image_url || '/images/demo/product-care.jpg'} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
                   </div>
                   <div className="p-4 text-center space-y-1">
                     <div className="text-[13px] font-semibold truncate">{p.name}</div>
-                    <div className="text-[13px] font-bold tabular-nums" style={{ color: brandColor }}>
+                    <div className="text-[13px] font-bold tabular-nums" style={{ color: theme.primaryDark }}>
                       {formatMoney(p.price_cents)}
                     </div>
                   </div>
@@ -608,23 +647,23 @@ export default function PublicPortalPage() {
       <section id="contactanos" className="max-w-6xl w-full mx-auto px-4 py-12 space-y-6">
         <h2 className="text-[22px] font-bold tracking-tight text-center">Contáctanos</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="border border-[#e5e7eb] rounded-xl p-4 space-y-1 text-[13px]">
-            <div className="flex items-center gap-2 font-semibold"><MapPin className="w-4 h-4" style={{ color: brandColor }} /> Dirección</div>
-            <p className="text-[#5f6672]">{site?.contact_address || branches[0]?.address || '—'}</p>
+          <div className="border rounded-2xl p-4 space-y-1 text-[13px]" style={{ backgroundColor: theme.surface, borderColor: theme.border }}>
+            <div className="flex items-center gap-2 font-semibold"><MapPin className="w-4 h-4" style={{ color: theme.primaryDark }} /> Dirección</div>
+            <p style={{ color: theme.textMuted }}>{site?.contact_address || branches[0]?.address || '—'}</p>
           </div>
-          <div className="border border-[#e5e7eb] rounded-xl p-4 space-y-1 text-[13px]">
-            <div className="flex items-center gap-2 font-semibold"><Phone className="w-4 h-4" style={{ color: brandColor }} /> Teléfono y Horarios</div>
-            <p className="text-[#5f6672]">{site?.contact_phone || branches[0]?.phone || '—'}</p>
-            <p className="text-[#5f6672]">{site?.contact_hours || 'Lun a Sáb · 09:00 – 20:00'}</p>
+          <div className="border rounded-2xl p-4 space-y-1 text-[13px]" style={{ backgroundColor: theme.surface, borderColor: theme.border }}>
+            <div className="flex items-center gap-2 font-semibold"><Phone className="w-4 h-4" style={{ color: theme.primaryDark }} /> Teléfono y Horarios</div>
+            <p style={{ color: theme.textMuted }}>{site?.contact_phone || branches[0]?.phone || '—'}</p>
+            <p style={{ color: theme.textMuted }}>{site?.contact_hours || 'Lun a Sáb · 09:00 – 20:00'}</p>
           </div>
-          <div className="border border-[#e5e7eb] rounded-xl p-4 space-y-1 text-[13px]">
-            <div className="flex items-center gap-2 font-semibold"><Mail className="w-4 h-4" style={{ color: brandColor }} /> Correo</div>
-            <p className="text-[#5f6672]">{site?.contact_email || 'contacto@negocio.test'}</p>
+          <div className="border rounded-2xl p-4 space-y-1 text-[13px]" style={{ backgroundColor: theme.surface, borderColor: theme.border }}>
+            <div className="flex items-center gap-2 font-semibold"><Mail className="w-4 h-4" style={{ color: theme.primaryDark }} /> Correo</div>
+            <p style={{ color: theme.textMuted }}>{site?.contact_email || 'contacto@negocio.test'}</p>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-[#f2f2f2] bg-white py-6 text-center text-[12px] text-[#5f6672]">
+      <footer className="border-t py-6 text-center text-[12px]" style={{ backgroundColor: theme.surface, borderColor: theme.border, color: theme.textMuted }}>
         © {new Date().getFullYear()} {agency.name} · Impulsado por Atelier Cloud
       </footer>
     </div>
