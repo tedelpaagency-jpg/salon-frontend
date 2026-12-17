@@ -16,7 +16,7 @@ const STATUS_LABELS: Record<string, string> = {
 export default function CustomerProfilePage() {
   const { customerId } = useParams();
   const [data, setData] = useState<any>(null);
-  const [tab, setTab] = useState<'appointments' | 'products' | 'sales' | 'loyalty'>('appointments');
+  const [tab, setTab] = useState<'appointments' | 'spa' | 'products' | 'sales' | 'loyalty'>('appointments');
 
   const load = useCallback(async () => {
     if (!customerId) return;
@@ -41,7 +41,7 @@ export default function CustomerProfilePage() {
     return <div className="text-[13px]" style={{ color: 'var(--theme-text-muted)' }}>Cargando perfil del cliente...</div>;
   }
 
-  const { customer, appointments = [], sales = [], products_purchased = [], loyalty = [] } = data;
+  const { customer, appointments = [], sales = [], products_purchased = [], loyalty = [], treatment_packages = [] } = data;
   const initials = (customer.full_name || 'CL')
     .split(' ')
     .map((n: string) => n[0])
@@ -150,6 +150,7 @@ export default function CustomerProfilePage() {
       <div className="inline-flex flex-wrap p-1 rounded-xl gap-1 border" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
         {[
           { id: 'appointments', label: `Citas y Servicios (${appointments.length})`, icon: Scissors },
+          { id: 'spa', label: `Spa y Paquetes (${treatment_packages.length})`, icon: Sparkles },
           { id: 'products', label: `Productos (${products_purchased.length})`, icon: Package },
           { id: 'sales', label: `Pagos y Tickets (${sales.length})`, icon: CreditCard },
           { id: 'loyalty', label: `Lealtad (${loyalty.length})`, icon: Sparkles },
@@ -196,6 +197,40 @@ export default function CustomerProfilePage() {
                     </span>
                     <span className="text-[14px] font-bold tabular-nums">{formatMoney(a.service?.price_cents || 0)}</span>
                   </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === 'spa' && (
+          <div className="space-y-3">
+            {treatment_packages.length === 0 ? (
+              <p className="text-[13px] py-6 text-center" style={{ color: 'var(--theme-text-muted)' }}>
+                Sin paquetes de tratamiento registrados.
+              </p>
+            ) : (
+              treatment_packages.map((cp: any) => (
+                <div key={cp.id} className="rounded-xl border p-4 space-y-2" style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[14px] font-bold">{cp.package?.name || 'Tratamiento Spa'}</div>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold" style={{ backgroundColor: 'var(--theme-surface)', color: 'var(--theme-primary-deep)' }}>
+                      {cp.sessions_used} / {cp.total_sessions} sesiones
+                    </span>
+                  </div>
+                  {cp.notes && <div className="text-[12px] italic" style={{ color: 'var(--theme-text-muted)' }}>{cp.notes}</div>}
+                  {(cp.sessions || []).length > 0 && (
+                    <div className="space-y-1 pt-2 border-t text-[12px]" style={{ borderColor: 'var(--theme-border)' }}>
+                      {cp.sessions.map((s: any) => (
+                        <div key={s.id} className="flex justify-between gap-2">
+                          <span>Sesión #{s.session_number} · {s.performer?.name || 'Especialista'} {s.clinical_notes ? `— ${s.clinical_notes}` : ''}</span>
+                          <span className="tabular-nums shrink-0" style={{ color: 'var(--theme-text-muted)' }}>
+                            {new Date(s.performed_at).toLocaleDateString('es-MX')}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))
             )}

@@ -14,6 +14,7 @@ import {
   Percent,
   Settings,
   ShieldAlert,
+  Sparkles,
   Store,
   Users,
   Volume2,
@@ -140,6 +141,7 @@ export default function SalonLayout() {
   const navItems = [
     { label: 'Agenda', href: '/agenda', icon: CalendarDays, show: true },
     { label: 'CRM y Atención', href: '/crm', icon: Columns3, show: true },
+    { label: 'Spa y Tratamientos', href: '/spa', icon: Sparkles, show: true },
     { label: 'Clientes', href: '/clientes', icon: Users, show: true },
     { label: 'Caja', href: '/caja', icon: CreditCard, show: canCashier },
     { label: 'Comisiones', href: '/comisiones', icon: Percent, show: canAdmin },

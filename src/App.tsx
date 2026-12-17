@@ -16,6 +16,7 @@ import PortalAdminPage from '@/pages/PortalAdminPage';
 import PosPage from '@/pages/PosPage';
 import PublicPortalPage from '@/pages/PublicPortalPage';
 import ReportsPage from '@/pages/ReportsPage';
+import SpaTreatmentsPage from '@/pages/SpaTreatmentsPage';
 import SuperadminAgenciesPage from '@/pages/SuperadminAgenciesPage';
 import SuperadminPlansPage from '@/pages/SuperadminPlansPage';
 import WalletPage from '@/pages/WalletPage';
@@ -41,6 +42,7 @@ export default function App() {
               <Route path="/dashboard" element={<Navigate to="/agenda" replace />} />
               <Route path="/agenda" element={<AgendaPage />} />
               <Route path="/crm" element={<KanbanCrmPage />} />
+              <Route path="/spa" element={<SpaTreatmentsPage />} />
               <Route path="/clientes" element={<CustomersPage />} />
               <Route path="/clientes/:customerId" element={<CustomerProfilePage />} />
               <Route path="/caja" element={<PosPage />} />
