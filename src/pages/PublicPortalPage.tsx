@@ -215,7 +215,7 @@ export default function PublicPortalPage() {
           />
         </div>
 
-        <div className="max-w-6xl mx-auto relative z-10 px-4 py-6 md:py-12 md:min-h-[600px] flex items-center justify-end">
+        <div className="max-w-6xl mx-auto relative z-10 px-3 sm:px-4 -mt-8 pb-6 md:mt-0 md:py-12 md:min-h-[600px] flex items-center justify-end">
           <div
             id="booking-card"
             className="w-full md:w-[430px] border shadow-2xl rounded-2xl overflow-hidden"
@@ -232,30 +232,62 @@ export default function PublicPortalPage() {
               />
             </div>
 
-              <div className="px-6 pt-5 pb-3 border-b border-[#f2f2f2] flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  {step > 1 && step < 5 && (
-                    <motion.button
-                      whileTap={{ scale: 0.92 }}
-                      onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3 | 4)}
-                      className="w-8 h-8 -ml-2 rounded-lg flex items-center justify-center hover:bg-[#f3f4f6] cursor-pointer"
-                    >
-                      <ArrowLeft className="w-4 h-4" />
-                    </motion.button>
-                  )}
-                  <div>
-                    <h1 className="text-[18px] font-bold tracking-tight text-[#111827]">Agenda tu cita</h1>
-                    <p className="text-[11px] text-[#5f6672]">
-                      {step < 5 ? `Paso ${step} de 4 · Reserva inmediata` : 'Solicitud registrada'}
-                    </p>
+              <div className="px-5 pt-4 pb-3 border-b space-y-3" style={{ borderColor: theme.border }}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {step > 1 && step < 5 && (
+                      <motion.button
+                        whileTap={{ scale: 0.92 }}
+                        onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3 | 4)}
+                        className="w-8 h-8 -ml-1 rounded-full flex items-center justify-center cursor-pointer"
+                        style={{ backgroundColor: theme.surfaceSoft, color: theme.primaryDeep }}
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                      </motion.button>
+                    )}
+                    <div>
+                      <h1 className="text-[18px] font-bold tracking-tight" style={{ color: theme.text }}>Agenda tu cita</h1>
+                      <p className="text-[11px]" style={{ color: theme.textMuted }}>
+                        {step < 5 ? `Paso ${step} de 4 · Reserva inmediata` : 'Solicitud registrada'}
+                      </p>
+                    </div>
                   </div>
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full" style={{ backgroundColor: theme.surfaceSoft, color: theme.primaryDark }}>
+                    24/7
+                  </span>
                 </div>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#fdf2f7]" style={{ color: brandColor }}>
-                  24/7
-                </span>
+
+                {step < 5 && (
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[
+                      { n: 1, label: 'Servicio' },
+                      { n: 2, label: 'Estilista' },
+                      { n: 3, label: 'Horario' },
+                      { n: 4, label: 'Datos' },
+                    ].map((s) => {
+                      const active = step === s.n;
+                      const done = step > s.n;
+                      return (
+                        <button
+                          key={s.n}
+                          type="button"
+                          disabled={!done}
+                          onClick={() => done && setStep(s.n as 1 | 2 | 3 | 4)}
+                          className="h-7 rounded-full text-[10px] font-semibold transition-colors truncate px-1.5 disabled:cursor-default cursor-pointer"
+                          style={{
+                            backgroundColor: active ? theme.primaryDark : done ? theme.primaryLight : theme.surfaceSoft,
+                            color: active ? '#ffffff' : done ? theme.primaryDeep : theme.textMuted,
+                          }}
+                        >
+                          {s.n}. {s.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
-              <div className="p-6">
+              <div className="p-5">
                 {branches.length > 1 && step < 5 && (
                   <div className="mb-3">
                     <label className="block text-[11px] font-medium text-[#5f6672] mb-1">Sucursal</label>
@@ -370,7 +402,8 @@ export default function PublicPortalPage() {
                                 setForm((p) => ({ ...p, time: slot }));
                                 setStep(4);
                               }}
-                              className="h-9 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] hover:bg-[#fdf2f7] hover:border-[#b8336a] text-[12px] font-semibold tabular-nums cursor-pointer"
+                              className="h-10 rounded-xl border text-[13px] font-semibold tabular-nums cursor-pointer transition-colors"
+                              style={{ borderColor: theme.border, backgroundColor: theme.surfaceSoft, color: theme.primaryDeep }}
                             >
                               {slot}
                             </motion.button>
@@ -387,17 +420,17 @@ export default function PublicPortalPage() {
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label htmlFor="f-name" className="block text-[11px] font-medium text-[#5f6672] mb-1">Nombre *</label>
-                          <input id="f-name" type="text" required value={form.first_name} onChange={(e) => setForm((p) => ({ ...p, first_name: e.target.value }))} className="w-full h-9 px-3 rounded-lg border border-[#d1d5db] text-[13px]" />
+                          <label htmlFor="f-name" className="block text-[11px] font-medium mb-1" style={{ color: theme.textMuted }}>Nombre *</label>
+                          <input id="f-name" type="text" required value={form.first_name} onChange={(e) => setForm((p) => ({ ...p, first_name: e.target.value }))} className="w-full h-10 px-3 rounded-xl border text-[14px]" style={{ borderColor: theme.border }} />
                         </div>
                         <div>
-                          <label htmlFor="l-name" className="block text-[11px] font-medium text-[#5f6672] mb-1">Apellido *</label>
-                          <input id="l-name" type="text" required value={form.last_name} onChange={(e) => setForm((p) => ({ ...p, last_name: e.target.value }))} className="w-full h-9 px-3 rounded-lg border border-[#d1d5db] text-[13px]" />
+                          <label htmlFor="l-name" className="block text-[11px] font-medium mb-1" style={{ color: theme.textMuted }}>Apellido *</label>
+                          <input id="l-name" type="text" required value={form.last_name} onChange={(e) => setForm((p) => ({ ...p, last_name: e.target.value }))} className="w-full h-10 px-3 rounded-xl border text-[14px]" style={{ borderColor: theme.border }} />
                         </div>
                       </div>
                       <div>
-                        <label htmlFor="f-phone" className="block text-[11px] font-medium text-[#5f6672] mb-1">Teléfono *</label>
-                        <input id="f-phone" type="tel" required value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} className="w-full h-9 px-3 rounded-lg border border-[#d1d5db] text-[13px]" />
+                        <label htmlFor="f-phone" className="block text-[11px] font-medium mb-1" style={{ color: theme.textMuted }}>Teléfono *</label>
+                        <input id="f-phone" type="tel" required value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} className="w-full h-10 px-3 rounded-xl border text-[14px]" style={{ borderColor: theme.border }} />
                       </div>
                       <div>
                         <label htmlFor="f-email" className="block text-[11px] font-medium text-[#5f6672] mb-1">Correo electrónico *</label>
@@ -581,35 +614,37 @@ export default function PublicPortalPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-2 gap-3 md:gap-5">
             {filteredServices.map((svc: any) => (
               <div
                 key={svc.id}
-                className="border rounded-2xl overflow-hidden flex flex-col sm:flex-row"
+                className="border rounded-2xl overflow-hidden flex flex-col md:flex-row"
                 style={{ backgroundColor: theme.surface, borderColor: theme.border }}
               >
-                <div className="sm:w-44 aspect-[16/10] sm:aspect-auto shrink-0 border-b sm:border-b-0 sm:border-r" style={{ borderColor: theme.border, backgroundColor: theme.surfaceSoft }}>
+                <div className="md:w-44 aspect-[4/3] md:aspect-auto shrink-0 border-b md:border-b-0 md:border-r" style={{ borderColor: theme.border, backgroundColor: theme.surfaceSoft }}>
                   <img src={svc.image_url || '/images/demo/service-hair.jpg'} alt={svc.name} className="w-full h-full object-cover" loading="lazy" />
                 </div>
-                <div className="p-4 flex flex-col justify-between gap-3 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <span className="text-[11px] font-medium" style={{ color: theme.textMuted }}>{svc.categoryName}</span>
-                      <h3 className="text-[15px] font-semibold mt-0.5">{svc.name}</h3>
-                      <div className="text-[12px] flex items-center gap-1 mt-1 tabular-nums" style={{ color: theme.textMuted }}>
-                        <Clock className="w-3.5 h-3.5" /> {svc.duration_minutes} min
-                      </div>
+                <div className="p-3 md:p-4 flex flex-col justify-between gap-2.5 flex-1">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-[10px] md:text-[11px] font-medium truncate" style={{ color: theme.textMuted }}>
+                        {svc.categoryName}
+                      </span>
+                      <span className="text-[13px] md:text-[15px] font-bold tabular-nums shrink-0" style={{ color: theme.primaryDeep }}>
+                        {formatMoney(svc.price_cents)}
+                      </span>
                     </div>
-                    <span className="text-[15px] font-bold tabular-nums shrink-0" style={{ color: theme.primaryDeep }}>
-                      {formatMoney(svc.price_cents)}
-                    </span>
+                    <h3 className="text-[13px] md:text-[15px] font-semibold leading-snug line-clamp-2">{svc.name}</h3>
+                    <div className="text-[11px] md:text-[12px] flex items-center gap-1 tabular-nums" style={{ color: theme.textMuted }}>
+                      <Clock className="w-3 h-3 md:w-3.5 md:h-3.5" /> {svc.duration_minutes} min
+                    </div>
                   </div>
                   <button
                     onClick={() => handleSelectService(svc, true)}
-                    className="w-full h-9 rounded-full border text-[12px] font-semibold cursor-pointer transition-colors"
+                    className="w-full h-8 md:h-9 rounded-full border text-[11px] md:text-[12px] font-semibold cursor-pointer transition-colors"
                     style={{ borderColor: theme.border, backgroundColor: theme.surfaceSoft, color: theme.primaryDeep }}
                   >
-                    Reservar este servicio
+                    Reservar
                   </button>
                 </div>
               </div>
@@ -618,19 +653,19 @@ export default function PublicPortalPage() {
         </section>
       )}
 
-      {/* PRODUCTOS */}
+      {/* PRODUCTOS (Carrusel horizontal en móvil, cuadrícula en escritorio) */}
       {site?.show_products !== false && products.length > 0 && (
         <section id="productos" className="border-t py-14" style={{ backgroundColor: theme.surfaceSoft, borderColor: theme.border }}>
-          <div className="max-w-6xl mx-auto px-4 space-y-6">
+          <div className="max-w-6xl mx-auto px-4 space-y-5">
             <div className="text-center space-y-1">
               <h2 className="text-[26px] font-bold tracking-tight">Elige tu Cuidado Ideal</h2>
               <p className="text-[13px]" style={{ color: theme.textMuted }}>Productos disponibles en recepción y durante tu cita.</p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
               {products.map((p: any) => (
                 <div
                   key={p.id}
-                  className="border rounded-2xl overflow-hidden flex flex-col"
+                  className="w-[64%] sm:w-auto shrink-0 snap-start border rounded-2xl overflow-hidden flex flex-col"
                   style={{ backgroundColor: theme.surface, borderColor: theme.border }}
                 >
                   <div className="aspect-square border-b overflow-hidden" style={{ backgroundColor: theme.surfaceSoft, borderColor: theme.border }}>
