@@ -201,7 +201,7 @@ export default function SalonLayout() {
 
         {/* Center Floating Icon Dock Pill */}
         <nav
-          className="backdrop-blur-md border rounded-2xl p-1.5 shadow-sm flex flex-col items-center gap-1 max-h-[65dvh] overflow-y-auto"
+          className="backdrop-blur-md border rounded-2xl p-1.5 shadow-sm flex flex-col items-center gap-1 overflow-visible"
           style={{ backgroundColor: 'rgba(255,255,255,0.92)', borderColor: 'var(--theme-border)' }}
         >
           {allDockItems.map((item, idx) => {
