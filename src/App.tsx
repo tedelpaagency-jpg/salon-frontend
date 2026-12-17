@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import SalonLayout from '@/layouts/SalonLayout';
 import AgendaPage from '@/pages/AgendaPage';
+import AteneaLandingPage from '@/pages/AteneaLandingPage';
 import CommissionsPage from '@/pages/CommissionsPage';
 import ConfiguracionPage from '@/pages/ConfiguracionPage';
 import CustomerProfilePage from '@/pages/CustomerProfilePage';
@@ -28,13 +29,22 @@ function ProtectedRoutes() {
   return <SalonLayout />;
 }
 
+function RootEntry() {
+  const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+  if (host === 'atenea.tedelpa.com' || host.startsWith('atenea.')) {
+    return <AteneaLandingPage />;
+  }
+  return <PublicPortalPage />;
+}
+
 export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<PublicPortalPage />} />
+            <Route path="/" element={<RootEntry />} />
+            <Route path="/atenea" element={<AteneaLandingPage />} />
             <Route path="/reservar/:agencySlug" element={<PublicPortalPage />} />
             <Route path="/login" element={<LoginPage />} />
 
