@@ -614,11 +614,11 @@ export default function PublicPortalPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 md:gap-5">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:grid md:grid-cols-2 md:gap-5">
             {filteredServices.map((svc: any) => (
               <div
                 key={svc.id}
-                className="border rounded-2xl overflow-hidden flex flex-col md:flex-row"
+                className="w-[78%] sm:w-[54%] md:w-auto shrink-0 snap-start border rounded-2xl overflow-hidden flex flex-col md:flex-row"
                 style={{ backgroundColor: theme.surface, borderColor: theme.border }}
               >
                 <div className="md:w-44 aspect-[4/3] md:aspect-auto shrink-0 border-b md:border-b-0 md:border-r" style={{ borderColor: theme.border, backgroundColor: theme.surfaceSoft }}>
@@ -704,8 +704,110 @@ export default function PublicPortalPage() {
         </div>
       </section>
 
-      <footer className="border-t py-6 text-center text-[12px]" style={{ backgroundColor: theme.surface, borderColor: theme.border, color: theme.textMuted }}>
-        © {new Date().getFullYear()} {agency.name} · Impulsado por Atelier Cloud
+      <footer className="border-t pt-12 pb-8" style={{ backgroundColor: theme.surface, borderColor: theme.border, color: theme.text }}>
+        <div className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b" style={{ borderColor: theme.border }}>
+          {/* Brand */}
+          <div className="space-y-3">
+            <div className="text-[22px] font-bold tracking-tight lowercase flex items-baseline">
+              <span>{agency.name}</span>
+              <span style={{ color: theme.primaryDark }}>.</span>
+            </div>
+            <p className="text-[13px] leading-relaxed" style={{ color: theme.textMuted }}>
+              {site?.hero_subtitle || 'Reserva tu cita en línea en segundos con especialistas certificados.'}
+            </p>
+          </div>
+
+          {/* Navigation */}
+          <div className="space-y-2.5">
+            <div className="text-[12px] font-bold uppercase tracking-wider" style={{ color: theme.primaryDeep }}>
+              Navegación
+            </div>
+            <ul className="space-y-1.5 text-[13px]" style={{ color: theme.textMuted }}>
+              <li><a href="#inicio" className="hover:underline">Inicio</a></li>
+              {site?.show_services !== false && <li><a href="#servicios" className="hover:underline">Servicios</a></li>}
+              {site?.show_products !== false && products.length > 0 && <li><a href="#productos" className="hover:underline">Productos</a></li>}
+              <li><a href="#conocenos" className="hover:underline">Conócenos</a></li>
+              <li><a href="#contactanos" className="hover:underline">Contáctanos</a></li>
+              <li><Link to="/login" className="hover:underline">Acceso Staff</Link></li>
+            </ul>
+          </div>
+
+          {/* Contact */}
+          <div className="space-y-2.5">
+            <div className="text-[12px] font-bold uppercase tracking-wider" style={{ color: theme.primaryDeep }}>
+              Contacto
+            </div>
+            <ul className="space-y-1.5 text-[13px]" style={{ color: theme.textMuted }}>
+              <li>{site?.contact_address || branches[0]?.address || 'Sucursal principal'}</li>
+              <li>{site?.contact_phone || branches[0]?.phone || '—'}</li>
+              <li>{site?.contact_hours || 'Lun a Sáb · 09:00 – 20:00'}</li>
+              <li>{site?.contact_email || 'contacto@negocio.test'}</li>
+            </ul>
+          </div>
+
+          {/* Social Links */}
+          <div className="space-y-3">
+            <div className="text-[12px] font-bold uppercase tracking-wider" style={{ color: theme.primaryDeep }}>
+              Síguenos
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {site?.instagram_url && (
+                <a
+                  href={site.instagram_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3.5 py-2 rounded-full border text-[12px] font-semibold transition-colors"
+                  style={{ backgroundColor: theme.surfaceSoft, borderColor: theme.border, color: theme.primaryDeep }}
+                >
+                  Instagram
+                </a>
+              )}
+              {site?.facebook_url && (
+                <a
+                  href={site.facebook_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3.5 py-2 rounded-full border text-[12px] font-semibold transition-colors"
+                  style={{ backgroundColor: theme.surfaceSoft, borderColor: theme.border, color: theme.primaryDeep }}
+                >
+                  Facebook
+                </a>
+              )}
+              {site?.tiktok_url && (
+                <a
+                  href={site.tiktok_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3.5 py-2 rounded-full border text-[12px] font-semibold transition-colors"
+                  style={{ backgroundColor: theme.surfaceSoft, borderColor: theme.border, color: theme.primaryDeep }}
+                >
+                  TikTok
+                </a>
+              )}
+              {site?.whatsapp_number && (
+                <a
+                  href={`https://wa.me/${String(site.whatsapp_number).replace(/[^0-9]/g, '')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3.5 py-2 rounded-full text-[12px] font-semibold text-white transition-colors"
+                  style={{ backgroundColor: theme.primaryDark }}
+                >
+                  WhatsApp
+                </a>
+              )}
+              {!site?.instagram_url && !site?.facebook_url && !site?.tiktok_url && !site?.whatsapp_number && (
+                <span className="text-[12px]" style={{ color: theme.textMuted }}>
+                  Configura tus redes sociales desde Portal Web.
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-6xl mx-auto px-4 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px]" style={{ color: theme.textMuted }}>
+          <span>© {new Date().getFullYear()} {agency.name}. Todos los derechos reservados.</span>
+          <span>Impulsado por Atelier Cloud</span>
+        </div>
       </footer>
     </div>
   );

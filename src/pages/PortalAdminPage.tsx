@@ -174,11 +174,23 @@ export default function PortalAdminPage() {
             </>
           )}
           {tab === 'contact' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input type="text" value={siteForm.contact_address || ''} onChange={(e) => setSiteForm({ ...siteForm, contact_address: e.target.value })} placeholder="Dirección" className="sm:col-span-2 h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
-              <input type="text" value={siteForm.contact_phone || ''} onChange={(e) => setSiteForm({ ...siteForm, contact_phone: e.target.value })} placeholder="Teléfono" className="h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
-              <input type="email" value={siteForm.contact_email || ''} onChange={(e) => setSiteForm({ ...siteForm, contact_email: e.target.value })} placeholder="Correo" className="h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
-              <input type="text" value={siteForm.contact_hours || ''} onChange={(e) => setSiteForm({ ...siteForm, contact_hours: e.target.value })} placeholder="Horarios" className="sm:col-span-2 h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input type="text" value={siteForm.contact_address || ''} onChange={(e) => setSiteForm({ ...siteForm, contact_address: e.target.value })} placeholder="Dirección" className="sm:col-span-2 h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
+                <input type="text" value={siteForm.contact_phone || ''} onChange={(e) => setSiteForm({ ...siteForm, contact_phone: e.target.value })} placeholder="Teléfono" className="h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
+                <input type="email" value={siteForm.contact_email || ''} onChange={(e) => setSiteForm({ ...siteForm, contact_email: e.target.value })} placeholder="Correo" className="h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
+                <input type="text" value={siteForm.contact_hours || ''} onChange={(e) => setSiteForm({ ...siteForm, contact_hours: e.target.value })} placeholder="Horarios" className="sm:col-span-2 h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
+              </div>
+
+              <div className="pt-3 border-t border-[#e5e7eb] space-y-2.5">
+                <div className="text-[13px] font-semibold">Redes Sociales (Footer del Portal)</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input type="url" value={siteForm.instagram_url || ''} onChange={(e) => setSiteForm({ ...siteForm, instagram_url: e.target.value })} placeholder="Instagram URL (https://instagram.com/...)" className="h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
+                  <input type="url" value={siteForm.facebook_url || ''} onChange={(e) => setSiteForm({ ...siteForm, facebook_url: e.target.value })} placeholder="Facebook URL (https://facebook.com/...)" className="h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
+                  <input type="url" value={siteForm.tiktok_url || ''} onChange={(e) => setSiteForm({ ...siteForm, tiktok_url: e.target.value })} placeholder="TikTok URL (https://tiktok.com/@...)" className="h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
+                  <input type="text" value={siteForm.whatsapp_number || ''} onChange={(e) => setSiteForm({ ...siteForm, whatsapp_number: e.target.value })} placeholder="WhatsApp (ej. +5215512345678)" className="h-10 px-3 rounded-lg border border-[#d1d5db] text-[14px]" />
+                </div>
+              </div>
             </div>
           )}
           <button type="submit" className="h-10 px-5 rounded-lg bg-[#111827] text-white text-[13px] font-semibold cursor-pointer">Guardar y publicar portal</button>

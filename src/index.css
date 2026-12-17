@@ -24,6 +24,39 @@ body {
   transition: background-color 0.25s ease, color 0.2s ease;
 }
 
+/* Unified theme styling across all admin views */
+.salon-themed-admin .bg-\[\#111827\] {
+  background-color: var(--theme-primary-dark) !important;
+}
+.salon-themed-admin .border-\[\#111827\] {
+  border-color: var(--theme-primary-dark) !important;
+}
+.salon-themed-admin .bg-\[\#fdf2f7\] {
+  background-color: var(--theme-surface-soft) !important;
+}
+.salon-themed-admin .border-\[\#f8dbe8\],
+.salon-themed-admin .border-\[\#e5e7eb\],
+.salon-themed-admin .border-\[\#f2f2f2\],
+.salon-themed-admin .border-\[\#d1d5db\] {
+  border-color: var(--theme-border) !important;
+}
+.salon-themed-admin .text-\[\#b8336a\] {
+  color: var(--theme-primary-dark) !important;
+}
+.salon-themed-admin .text-\[\#6b1d3e\] {
+  color: var(--theme-primary-deep) !important;
+}
+.salon-themed-admin .text-\[\#5f6672\] {
+  color: var(--theme-text-muted) !important;
+}
+.salon-themed-admin .text-\[\#111827\] {
+  color: var(--theme-text) !important;
+}
+.salon-themed-admin .bg-\[\#f3f4f6\],
+.salon-themed-admin .bg-\[\#f9fafb\] {
+  background-color: var(--theme-surface-soft) !important;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

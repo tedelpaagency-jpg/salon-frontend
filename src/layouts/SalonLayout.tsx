@@ -177,7 +177,7 @@ export default function SalonLayout() {
     .toUpperCase();
 
   return (
-    <div className="min-h-dvh flex flex-col md:flex-row" style={{ backgroundColor: 'var(--theme-bg)', color: 'var(--theme-text)' }}>
+    <div className="salon-themed-admin min-h-dvh flex flex-col md:flex-row" style={{ backgroundColor: 'var(--theme-bg)', color: 'var(--theme-text)' }}>
       {/* Desktop Floating Vertical Dock */}
       <aside className="hidden md:flex md:w-[82px] md:shrink-0 md:flex-col md:items-center md:justify-between md:py-5 md:px-2 sticky top-0 h-dvh z-30">
         {/* Top Brand Mark */}
