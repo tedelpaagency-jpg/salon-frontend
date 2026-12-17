@@ -30,6 +30,9 @@ export default function InventoryPage() {
 
   useEffect(() => {
     void load();
+    const onRealtime = () => void load();
+    window.addEventListener('salon:realtime', onRealtime);
+    return () => window.removeEventListener('salon:realtime', onRealtime);
   }, [load]);
 
   const saveAdjust = async (e: React.FormEvent) => {

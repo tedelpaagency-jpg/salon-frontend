@@ -42,6 +42,9 @@ export default function AgendaPage() {
 
   useEffect(() => {
     void load();
+    const onRealtime = () => void load();
+    window.addEventListener('salon:realtime', onRealtime);
+    return () => window.removeEventListener('salon:realtime', onRealtime);
   }, [load]);
 
   const selectedServiceObj = data.services.find((s: any) => s.id === form.service_id);

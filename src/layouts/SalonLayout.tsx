@@ -14,16 +14,48 @@ import {
   ShieldAlert,
   Store,
   Users,
+  Volume2,
+  VolumeX,
   Wallet,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
+import { createEchoClient } from '@/lib/echo';
 import { roleLabels, springPresets } from '@/lib/format';
+import { isSoundMuted, playNotificationSound, setSoundMuted } from '@/lib/sound';
 
 export default function SalonLayout() {
   const { user, branches, currentBranch, impersonating, switchBranch, stopImpersonating, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const [muted, setMuted] = useState(() => isSoundMuted());
+
+  useEffect(() => {
+    if (!user?.agency_id) return;
+    const echo = createEchoClient();
+    if (!echo) return;
+
+    const channel = echo.private(`agency.${user.agency_id}`);
+    channel.listen('.salon.event', (payload: { type: string; title: string; message: string }) => {
+      playNotificationSound();
+      toast.info(payload.title, { description: payload.message });
+      window.dispatchEvent(new CustomEvent('salon:realtime', { detail: payload }));
+    });
+
+    return () => {
+      echo.leave(`agency.${user.agency_id}`);
+      echo.disconnect();
+    };
+  }, [user?.agency_id]);
+
+  const toggleSound = () => {
+    const next = !muted;
+    setMuted(next);
+    setSoundMuted(next);
+    if (!next) playNotificationSound();
+  };
 
   if (!user) return null;
 
@@ -154,13 +186,22 @@ export default function SalonLayout() {
             <div className="text-[13px] font-medium text-[#111827] truncate">{user.name}</div>
             <div className="text-[11px] text-[#5f6672] truncate">{roleLabels[user.role] || user.role}</div>
           </div>
-          <button
-            onClick={() => void handleLogout()}
-            title="Cerrar sesión"
-            className="w-8 h-8 rounded-md flex items-center justify-center text-[#5f6672] hover:bg-[#f3f4f6] hover:text-[#111827] cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={toggleSound}
+              title={muted ? 'Activar sonido' : 'Silenciar notificaciones'}
+              className="w-8 h-8 rounded-md flex items-center justify-center text-[#5f6672] hover:bg-[#f3f4f6] hover:text-[#111827] cursor-pointer"
+            >
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#b8336a]" />}
+            </button>
+            <button
+              onClick={() => void handleLogout()}
+              title="Cerrar sesión"
+              className="w-8 h-8 rounded-md flex items-center justify-center text-[#5f6672] hover:bg-[#f3f4f6] hover:text-[#111827] cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </aside>
 
