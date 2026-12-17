@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Globe,
   Layers,
+  LayoutGrid,
   LogOut,
   Package,
   Percent,
@@ -22,6 +23,7 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { BottomSheet } from '@/components/BottomSheet';
 import { useAuth } from '@/context/AuthContext';
 import { createEchoClient } from '@/lib/echo';
 import { roleLabels, springPresets } from '@/lib/format';
@@ -33,6 +35,7 @@ export default function SalonLayout() {
   const navigate = useNavigate();
   const [muted, setMuted] = useState(() => isSoundMuted());
   const [unreadCount, setUnreadCount] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!user?.agency_id) return;
@@ -202,57 +205,52 @@ export default function SalonLayout() {
         </div>
       </aside>
 
-      {/* Mobile Top Header */}
-      <header className="md:hidden sticky top-0 z-30 h-12 bg-white/95 backdrop-blur-sm border-b border-[#e5e7eb] px-4 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-6 h-6 rounded-lg bg-[#111827] flex items-center justify-center text-white font-semibold text-[11px] shrink-0">
-            {user.agency?.name?.slice(0, 2).toUpperCase() || 'EA'}
+      {/* Mobile Floating Top Pills (Avatar + Branch + Bell) */}
+      <header className="md:hidden sticky top-0 z-30 px-4 pt-3 pb-1 flex items-center justify-between gap-2 pointer-events-none">
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="Menú de usuario"
+          className="pointer-events-auto w-10 h-10 rounded-2xl bg-white border border-[#e5e7eb] shadow-sm text-[#6b1d3e] font-bold text-xs flex items-center justify-center cursor-pointer"
+        >
+          {initials}
+        </button>
+
+        {branches.length > 0 && (
+          <div className="pointer-events-auto bg-white/90 backdrop-blur-md border border-[#e5e7eb] rounded-full px-3 h-8 flex items-center shadow-2xs max-w-[180px]">
+            {branches.length > 1 ? (
+              <select
+                value={currentBranch?.id ?? ''}
+                onChange={(e) => void switchBranch(Number(e.target.value))}
+                className="text-[12px] font-semibold text-[#111827] bg-transparent focus:outline-none truncate"
+              >
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="text-[12px] font-semibold text-[#111827] truncate">
+                {currentBranch?.name || user.agency?.name}
+              </span>
+            )}
           </div>
-          {branches.length > 1 ? (
-            <select
-              value={currentBranch?.id ?? ''}
-              onChange={(e) => void switchBranch(Number(e.target.value))}
-              className="text-[13px] font-semibold text-[#111827] bg-transparent focus:outline-none truncate"
-            >
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <span className="text-[13px] font-semibold text-[#111827] truncate">
-              {currentBranch?.name || user.agency?.name}
+        )}
+
+        <button
+          type="button"
+          onClick={() => setUnreadCount(0)}
+          aria-label="Notificaciones"
+          className="pointer-events-auto relative w-10 h-10 rounded-2xl bg-white border border-[#e5e7eb] shadow-sm text-[#111827] flex items-center justify-center cursor-pointer"
+        >
+          <Bell className="w-4 h-4" />
+          {unreadCount > 0 && (
+            <span className="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#111827] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+              {unreadCount}
             </span>
           )}
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {canAdmin && (
-            <Link to="/reportes" className="text-[11px] px-2 py-1 rounded-md bg-[#f3f4f6] text-[#111827] font-medium">
-              IEC
-            </Link>
-          )}
-          {isSuperadmin && (
-            <Link to="/superadmin/negocios" className="text-[11px] px-2 py-1 rounded-md bg-[#fdf2f7] text-[#6b1d3e] font-medium">
-              Negocios
-            </Link>
-          )}
-          <button
-            onClick={toggleSound}
-            aria-label="Sonido"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5f6672]"
-          >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#b8336a]" />}
-          </button>
-          <button
-            onClick={() => void handleLogout()}
-            aria-label="Cerrar sesión"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5f6672]"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
+        </button>
       </header>
 
       {/* Main Content Area */}
@@ -305,9 +303,9 @@ export default function SalonLayout() {
         </main>
       </div>
 
-      {/* Mobile Floating Bottom Dock */}
-      <nav className="md:hidden fixed bottom-3 inset-x-3 z-30 bg-white/95 backdrop-blur-md border border-[#e5e7eb] rounded-2xl shadow-md pb-[env(safe-area-inset-bottom)]">
-        <div className="flex items-center justify-around h-14 px-2">
+      {/* Mobile Centered Floating Icon Dock */}
+      <nav className="md:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur-md border border-[#e5e7eb] rounded-2xl p-1.5 shadow-lg">
+        <div className="flex items-center gap-1">
           {navItems.map((item) => {
             const active = isActive(item.href);
             const Icon = item.icon;
@@ -315,28 +313,91 @@ export default function SalonLayout() {
               <Link
                 key={item.href}
                 to={item.href}
-                className="relative flex flex-col items-center justify-center min-w-[52px] h-11 rounded-xl px-2"
+                aria-label={item.label}
+                className="relative w-11 h-11 rounded-xl flex items-center justify-center"
               >
                 {active && (
                   <motion.div
                     layoutId="mobile-nav-pill"
                     transition={springPresets.snappy}
-                    className="absolute inset-x-1 inset-y-1 bg-[#fdf2f7] rounded-xl -z-10"
+                    className="absolute inset-0 bg-[#fdf2f7] border border-[#f8dbe8] rounded-xl -z-10"
                   />
                 )}
-                <Icon className={`w-4 h-4 ${active ? 'text-[#b8336a]' : 'text-[#5f6672]'}`} />
-                <span
-                  className={`text-[10px] mt-0.5 leading-none ${
-                    active ? 'text-[#6b1d3e] font-semibold' : 'text-[#5f6672] font-medium'
-                  }`}
-                >
-                  {item.label}
-                </span>
+                <Icon className={`w-[19px] h-[19px] ${active ? 'text-[#b8336a]' : 'text-[#5f6672]'}`} />
               </Link>
             );
           })}
+
+          {adminItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Más módulos"
+              className="w-11 h-11 rounded-xl flex items-center justify-center text-[#5f6672] cursor-pointer"
+            >
+              <LayoutGrid className="w-[19px] h-[19px]" />
+            </button>
+          )}
         </div>
       </nav>
+
+      {/* Mobile User & Admin Modules Sheet */}
+      <BottomSheet
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        title={user.name}
+        subtitle={`${user.agency?.name || 'Estudio Aura'} · ${roleLabels[user.role] || user.role}`}
+      >
+        <div className="space-y-4">
+          {adminItems.length > 0 && (
+            <div className="grid grid-cols-2 gap-2">
+              {adminItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2.5 p-3 rounded-xl border border-[#e5e7eb] bg-[#f9fafb] text-[13px] font-medium text-[#111827]"
+                  >
+                    <Icon className="w-4 h-4 text-[#b8336a]" />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="space-y-2 pt-2 border-t border-[#f2f2f2]">
+            <Link
+              to={`/reservar/${user.agency?.slug || 'estudio-aura'}`}
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-full h-11 px-4 rounded-xl border border-[#e5e7eb] flex items-center justify-between text-[13px] font-medium"
+            >
+              <span>Ver portal público</span>
+              <ExternalLink className="w-4 h-4 text-[#5f6672]" />
+            </Link>
+
+            <button
+              type="button"
+              onClick={toggleSound}
+              className="w-full h-11 px-4 rounded-xl border border-[#e5e7eb] flex items-center justify-between text-[13px] font-medium cursor-pointer"
+            >
+              <span>{muted ? 'Sonido silenciado' : 'Sonido de notificaciones activo'}</span>
+              {muted ? <VolumeX className="w-4 h-4 text-[#5f6672]" /> : <Volume2 className="w-4 h-4 text-[#b8336a]" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="w-full h-11 px-4 rounded-xl bg-[#ffedea] text-[#831c1e] font-semibold text-[13px] flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+      </BottomSheet>
     </div>
   );
 }
