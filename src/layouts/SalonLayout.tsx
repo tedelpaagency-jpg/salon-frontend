@@ -31,14 +31,60 @@ import { createEchoClient } from '@/lib/echo';
 import { roleLabels, springPresets } from '@/lib/format';
 import { isSoundMuted, playNotificationSound, setSoundMuted } from '@/lib/sound';
 
+interface LiveNotification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  time: string;
+  read: boolean;
+}
+
 export default function SalonLayout() {
   const { user, branches, currentBranch, impersonating, refresh, switchBranch, stopImpersonating, logout } = useAuth();
   const { setThemeId } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
   const [muted, setMuted] = useState(() => isSoundMuted());
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifications, setNotifications] = useState<LiveNotification[]>(() => {
+    try {
+      const raw = localStorage.getItem('salon_live_notifications');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('salon_live_notifications', JSON.stringify(notifications.slice(0, 30)));
+    } catch {
+      // ignore
+    }
+  }, [notifications]);
+
+  const openNotifications = () => {
+    setNotifOpen(true);
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const triggerTestNotification = () => {
+    const item: LiveNotification = {
+      id: `${Date.now()}`,
+      type: 'test',
+      title: 'Prueba de notificación en vivo',
+      message: 'Las alertas en tiempo real y el sonido están funcionando correctamente.',
+      time: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+      read: true,
+    };
+    setNotifications((prev) => [item, ...prev].slice(0, 30));
+    if (!muted) playNotificationSound();
+    toast.info(item.title, { description: item.message });
+  };
 
   useEffect(() => {
     if (user?.agency?.theme_id) {
@@ -60,7 +106,15 @@ export default function SalonLayout() {
       if (payload.actorUserId && payload.actorUserId === user.id) {
         return;
       }
-      setUnreadCount((c) => c + 1);
+      const item: LiveNotification = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type: payload.type,
+        title: payload.title,
+        message: payload.message,
+        time: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+        read: false,
+      };
+      setNotifications((prev) => [item, ...prev].slice(0, 30));
       playNotificationSound();
       toast.info(payload.title, { description: payload.message });
     });
@@ -193,7 +247,7 @@ export default function SalonLayout() {
         <div className="flex flex-col items-center gap-2">
           <button
             type="button"
-            onClick={() => setUnreadCount(0)}
+            onClick={openNotifications}
             title="Notificaciones en vivo"
             className="relative w-10 h-10 rounded-full border flex items-center justify-center shadow-2xs cursor-pointer"
             style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
@@ -272,7 +326,7 @@ export default function SalonLayout() {
 
         <button
           type="button"
-          onClick={() => setUnreadCount(0)}
+          onClick={openNotifications}
           aria-label="Notificaciones"
           className="pointer-events-auto relative w-10 h-10 rounded-2xl border shadow-sm flex items-center justify-center cursor-pointer"
           style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-text)' }}
@@ -382,6 +436,74 @@ export default function SalonLayout() {
           )}
         </div>
       </nav>
+
+      {/* Notifications Feed Sheet */}
+      <BottomSheet
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        title="Centro de Notificaciones"
+        subtitle="Alertas en tiempo real de citas, cobros y cambios del negocio"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={triggerTestNotification}
+              className="h-8 px-3 rounded-full text-[12px] font-semibold text-white cursor-pointer"
+              style={{ backgroundColor: 'var(--theme-primary-dark)' }}
+            >
+              Probar alerta
+            </button>
+            {notifications.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setNotifications([])}
+                className="h-8 px-3 rounded-full text-[12px] font-medium border cursor-pointer"
+                style={{ borderColor: 'var(--theme-border)', color: 'var(--theme-text-muted)' }}
+              >
+                Limpiar historial
+              </button>
+            )}
+          </div>
+
+          {notifications.length === 0 ? (
+            <div
+              className="rounded-2xl border p-6 text-center space-y-2"
+              style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}
+            >
+              <Bell className="w-7 h-7 mx-auto" style={{ color: 'var(--theme-primary)' }} />
+              <div className="text-[14px] font-semibold" style={{ color: 'var(--theme-text)' }}>
+                Sin notificaciones recientes
+              </div>
+              <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
+                Aquí aparecerán al instante las nuevas citas del portal, cambios de estado y cobros en caja.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-[55dvh] overflow-y-auto pr-1">
+              {notifications.map((n) => (
+                <div
+                  key={n.id}
+                  className="rounded-xl border p-3 flex items-start justify-between gap-3"
+                  style={{ backgroundColor: 'var(--theme-surface-soft)', borderColor: 'var(--theme-border)' }}
+                >
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold" style={{ color: 'var(--theme-text)' }}>
+                      {n.title}
+                    </div>
+                    <p className="text-[12px] mt-0.5" style={{ color: 'var(--theme-text-muted)' }}>
+                      {n.message}
+                    </p>
+                  </div>
+                  <span className="text-[11px] tabular-nums shrink-0" style={{ color: 'var(--theme-text-muted)' }}>
+                    {n.time}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </BottomSheet>
 
       {/* Mobile User & Admin Modules Sheet */}
       <BottomSheet
