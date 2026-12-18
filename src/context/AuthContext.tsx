@@ -29,6 +29,7 @@ export interface User {
     slug: string;
     booking_hold_minutes: number;
     theme_id?: string;
+    tax_rate?: number;
     logo_url?: string | null;
     favicon_url?: string | null;
   };

@@ -17,6 +17,12 @@ export default function ConfiguracionPage() {
   const [tab, setTab] = useState<'theme' | 'business' | 'branches' | 'staff' | 'schedules'>('theme');
   const [muted, setMuted] = useState(() => isSoundMuted());
   const [savingThemeId, setSavingThemeId] = useState<string | null>(null);
+  const [taxRate, setTaxRate] = useState<string>(() => String(user?.agency?.tax_rate ?? 0));
+  const [savingTax, setSavingTax] = useState(false);
+
+  useEffect(() => {
+    setTaxRate(String(user?.agency?.tax_rate ?? 0));
+  }, [user?.agency?.tax_rate]);
 
   const [branches, setBranches] = useState<any[]>([]);
   const [branchModal, setBranchModal] = useState(false);
@@ -138,6 +144,24 @@ export default function ConfiguracionPage() {
     setSoundMuted(next);
     if (!next) playNotificationSound();
     toast.info(next ? 'Sonido de notificaciones silenciado' : 'Sonido de notificaciones activado');
+  };
+
+  const saveTaxRate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canAdmin) return;
+    setSavingTax(true);
+    try {
+      const res = await api<{ message: string }>('/portal-admin/tax', {
+        method: 'POST',
+        body: { tax_rate: Number(taxRate) || 0 },
+      });
+      await refresh();
+      toast.success(res.message);
+    } catch (err: any) {
+      toast.error(err.message || 'No se pudo actualizar el impuesto');
+    } finally {
+      setSavingTax(false);
+    }
   };
 
   return (
@@ -274,28 +298,65 @@ export default function ConfiguracionPage() {
             </div>
           </section>
 
-          <div className="rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
-            <div className="space-y-1">
-              <div className="text-[14px] font-semibold flex items-center gap-2" style={{ color: 'var(--theme-text)' }}>
-                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" style={{ color: 'var(--theme-primary)' }} />}
-                Sonido de alertas en vivo
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <form onSubmit={saveTaxRate} className="rounded-2xl border p-5 flex flex-col justify-between gap-4" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
+              <div className="space-y-1">
+                <div className="text-[14px] font-semibold" style={{ color: 'var(--theme-text)' }}>
+                  Impuestos de venta (IVA / Tax %)
+                </div>
+                <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
+                  Porcentaje de impuesto incluido en servicios y productos para el desglose en tickets y corte de caja.
+                </p>
               </div>
-              <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
-                Reproduce un aviso sutil cuando entra una nueva cita o cobro en tiempo real.
-              </p>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  max="50"
+                  step="0.5"
+                  disabled={!canAdmin}
+                  value={taxRate}
+                  onChange={(e) => setTaxRate(e.target.value)}
+                  className="w-28 h-9 px-3 rounded-xl border text-[13px] font-bold tabular-nums"
+                  style={{ borderColor: 'var(--theme-border)' }}
+                />
+                <span className="text-[13px] font-bold" style={{ color: 'var(--theme-text-muted)' }}>%</span>
+                {canAdmin && (
+                  <button
+                    type="submit"
+                    disabled={savingTax}
+                    className="h-9 px-4 rounded-xl text-[12px] font-semibold text-white cursor-pointer ml-auto"
+                    style={{ backgroundColor: 'var(--theme-primary-dark)' }}
+                  >
+                    {savingTax ? 'Guardando...' : 'Guardar impuesto'}
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="rounded-2xl border p-5 flex flex-col justify-between gap-4" style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)' }}>
+              <div className="space-y-1">
+                <div className="text-[14px] font-semibold flex items-center gap-2" style={{ color: 'var(--theme-text)' }}>
+                  {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" style={{ color: 'var(--theme-primary)' }} />}
+                  Sonido de alertas en vivo
+                </div>
+                <p className="text-[12px]" style={{ color: 'var(--theme-text-muted)' }}>
+                  Reproduce un aviso sutil cuando entra una nueva cita o cobro en tiempo real.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={toggleSound}
+                className="h-9 px-4 rounded-xl text-[12px] font-semibold border cursor-pointer self-start"
+                style={{
+                  backgroundColor: muted ? 'var(--theme-surface-soft)' : 'var(--theme-primary-dark)',
+                  borderColor: muted ? 'var(--theme-border)' : 'var(--theme-primary-dark)',
+                  color: muted ? 'var(--theme-text)' : '#ffffff',
+                }}
+              >
+                {muted ? 'Activar sonido' : 'Sonido activado'}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={toggleSound}
-              className="h-9 px-4 rounded-xl text-[12px] font-semibold border cursor-pointer self-start"
-              style={{
-                backgroundColor: muted ? 'var(--theme-surface-soft)' : 'var(--theme-primary-dark)',
-                borderColor: muted ? 'var(--theme-border)' : 'var(--theme-primary-dark)',
-                color: muted ? 'var(--theme-text)' : '#ffffff',
-              }}
-            >
-              {muted ? 'Activar sonido' : 'Sonido activado'}
-            </button>
           </div>
         </div>
       )}

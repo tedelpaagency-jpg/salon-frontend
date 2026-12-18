@@ -680,7 +680,23 @@ export default function PosPage() {
               ))}
             </div>
 
-            <div className="space-y-1.5 text-[13px] pt-1">
+            <div className="space-y-1.5 text-[13px]">
+              <div className="font-bold">Resumen de venta</div>
+              <div className="flex justify-between">
+                <span style={{ color: 'var(--theme-text-muted)' }}>Valor neto</span>
+                <span className="tabular-nums">{formatMoney(Math.max(0, (saleDetail.total_cents || 0) - (saleDetail.tax_cents || 0)))}</span>
+              </div>
+              <div className="flex justify-between">
+                <span style={{ color: 'var(--theme-text-muted)' }}>Impuestos</span>
+                <span className="tabular-nums">{formatMoney(saleDetail.tax_cents || 0)}</span>
+              </div>
+              <div className="flex justify-between font-bold pt-1 border-t" style={{ borderColor: 'var(--theme-border)' }}>
+                <span>Total</span>
+                <span className="tabular-nums">{formatMoney(saleDetail.total_cents || 0)}</span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 text-[13px]">
               <div className="font-bold">Métodos de pago</div>
               {(saleDetail.deposit_applied_cents ?? 0) > 0 && (
                 <div className="flex justify-between">
