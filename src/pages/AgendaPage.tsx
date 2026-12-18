@@ -23,9 +23,9 @@ import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { formatMoney, springPresets, statusMeta } from '@/lib/format';
 
-const START_HOUR = 8;
-const END_HOUR = 20;
-const HOUR_HEIGHT = 72; // px per hour
+const START_HOUR = 0;
+const END_HOUR = 23;
+const HOUR_HEIGHT = 64; // px per hour
 const HOURS = Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, i) => START_HOUR + i);
 const WEEKDAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const MONTH_NAMES = [
