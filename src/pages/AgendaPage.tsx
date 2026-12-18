@@ -4,16 +4,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Filter,
-  MoreHorizontal,
+  Globe,
   Play,
   Plus,
   RefreshCw,
   Search,
   Square,
+  Store,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -58,17 +58,10 @@ export default function AgendaPage() {
   const { currentBranch, impersonating } = useAuth();
   const todayStr = toYMD(new Date());
   const [date, setDate] = useState(todayStr);
-  const [miniMonth, setMiniMonth] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
   const [view, setView] = useState<'day' | 'week' | 'month'>('day');
   const [search, setSearch] = useState('');
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [data, setData] = useState<any>({ professionals: [], appointments: [], services: [], customers: [] });
-  const [hiddenProfs, setHiddenProfs] = useState<number[]>([]);
-  const [hiddenStatuses, setHiddenStatuses] = useState<string[]>(['rejected', 'cancelled']);
 
   const [selectedApt, setSelectedApt] = useState<any>(null);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -180,41 +173,16 @@ export default function AgendaPage() {
     }
   };
 
-  const visibleProfs = useMemo(
-    () => data.professionals.filter((p: any) => !hiddenProfs.includes(p.id)),
-    [data.professionals, hiddenProfs]
-  );
+  const visibleProfs = data.professionals || [];
 
   const filteredAppointments = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return data.appointments.filter((a: any) => {
-      if (hiddenProfs.includes(a.professional_id)) return false;
-      if (hiddenStatuses.includes(a.status)) return false;
+    return (data.appointments || []).filter((a: any) => {
+      if (a.status === 'rejected' || a.status === 'cancelled') return false;
       if (q && !a.customer_name?.toLowerCase().includes(q) && !a.service_name?.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [data.appointments, hiddenProfs, hiddenStatuses, search]);
-
-  // Mini calendar grid days
-  const miniDays = useMemo(() => {
-    const year = miniMonth.getFullYear();
-    const month = miniMonth.getMonth();
-    const firstDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const cells: { date: Date; inMonth: boolean }[] = [];
-
-    for (let i = firstDay - 1; i >= 0; i--) {
-      cells.push({ date: new Date(year, month, -i), inMonth: false });
-    }
-    for (let d = 1; d <= daysInMonth; d++) {
-      cells.push({ date: new Date(year, month, d), inMonth: true });
-    }
-    while (cells.length % 7 !== 0) {
-      const nextIdx = cells.length - (firstDay + daysInMonth) + 1;
-      cells.push({ date: new Date(year, month + 1, nextIdx), inMonth: false });
-    }
-    return cells;
-  }, [miniMonth]);
+  }, [data.appointments, search]);
 
   // Week columns (Monday to Sunday)
   const weekDays = useMemo(() => {
@@ -230,126 +198,42 @@ export default function AgendaPage() {
     });
   }, [date]);
 
+  const dateCarouselRef = useRef<HTMLDivElement>(null);
+
+  const carouselDates = useMemo(() => {
+    const base = new Date(`${todayStr}T12:00:00`);
+    return Array.from({ length: 18 }, (_, idx) => {
+      const d = new Date(base);
+      d.setDate(base.getDate() - 2 + idx);
+      return d;
+    });
+  }, [todayStr]);
+
+  const miniDays = useMemo(() => {
+    const base = new Date(`${date}T12:00:00`);
+    const year = base.getFullYear();
+    const month = base.getMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const cells: { date: Date; inMonth: boolean }[] = [];
+
+    for (let i = firstDay - 1; i >= 0; i--) {
+      cells.push({ date: new Date(year, month, -i), inMonth: false });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      cells.push({ date: new Date(year, month, d), inMonth: true });
+    }
+    while (cells.length % 7 !== 0) {
+      const nextIdx = cells.length - (firstDay + daysInMonth) + 1;
+      cells.push({ date: new Date(year, month + 1, nextIdx), inMonth: false });
+    }
+    return cells;
+  }, [date]);
+
   const nowMinutes = nowTime.getHours() * 60 + nowTime.getMinutes();
   const showNowLine = nowMinutes >= START_HOUR * 60 && nowMinutes <= END_HOUR * 60;
   const nowTopPx = ((nowMinutes - START_HOUR * 60) / 60) * HOUR_HEIGHT;
   const nowLabel = `${String(nowTime.getHours()).padStart(2, '0')}:${String(nowTime.getMinutes()).padStart(2, '0')}`;
-
-  const toggleProf = (id: number) => {
-    setHiddenProfs((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  };
-
-  const toggleStatus = (st: string) => {
-    setHiddenStatuses((prev) => (prev.includes(st) ? prev.filter((x) => x !== st) : [...prev, st]));
-  };
-
-  const SidebarContent = (
-    <div className="space-y-5">
-      {/* Mini Calendar */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <button
-            type="button"
-            onClick={() => setMiniMonth(new Date(miniMonth.getFullYear(), miniMonth.getMonth() - 1, 1))}
-            className="w-7 h-7 rounded-lg border border-[#e5e7eb] flex items-center justify-center hover:bg-[#f3f4f6] cursor-pointer"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-          <span className="text-[13px] font-semibold">
-            {MONTH_NAMES[miniMonth.getMonth()]} {miniMonth.getFullYear()}
-          </span>
-          <button
-            type="button"
-            onClick={() => setMiniMonth(new Date(miniMonth.getFullYear(), miniMonth.getMonth() + 1, 1))}
-            className="w-7 h-7 rounded-lg border border-[#e5e7eb] flex items-center justify-center hover:bg-[#f3f4f6] cursor-pointer"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-7 text-center text-[10px] font-semibold text-[#5f6672] mb-1">
-          {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((d, i) => (
-            <div key={i} className="py-1">{d}</div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-7 gap-y-0.5 text-center text-[12px] tabular-nums">
-          {miniDays.map((cell, idx) => {
-            const ymd = toYMD(cell.date);
-            const isSelected = ymd === date;
-            const isToday = ymd === todayStr;
-            return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setDate(ymd)}
-                className={`w-8 h-8 mx-auto rounded-full flex items-center justify-center cursor-pointer transition-colors ${
-                  isSelected
-                    ? 'bg-[#111827] text-white font-semibold'
-                    : isToday
-                      ? 'bg-[#fdf2f7] text-[#6b1d3e] font-semibold'
-                      : cell.inMonth
-                        ? 'text-[#111827] hover:bg-[#f3f4f6]'
-                        : 'text-[#9ca3af]'
-                }`}
-              >
-                {cell.date.getDate()}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Profesionales */}
-      <div className="pt-3 border-t border-[#f2f2f2] space-y-2">
-        <div className="text-[12px] font-semibold text-[#111827]">Profesionales</div>
-        <div className="space-y-1.5">
-          {data.professionals.map((p: any) => {
-            const checked = !hiddenProfs.includes(p.id);
-            return (
-              <label key={p.id} className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg border border-[#f2f2f2] bg-[#f9fafb]/60 hover:bg-[#f3f4f6]/60 cursor-pointer text-[12px]">
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() => toggleProf(p.id)}
-                  className="rounded accent-[#111827]"
-                />
-                <span className="w-5 h-5 rounded-full bg-[#fdf2f7] text-[#6b1d3e] text-[10px] font-semibold flex items-center justify-center shrink-0">
-                  {p.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('')}
-                </span>
-                <span className="truncate font-medium text-[#111827]">{p.name}</span>
-              </label>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Estados */}
-      <div className="pt-3 border-t border-[#f2f2f2] space-y-2">
-        <div className="text-[12px] font-semibold text-[#111827]">Estados de cita</div>
-        <div className="space-y-1.5">
-          {(['pending', 'confirmed', 'in_progress', 'completed', 'paid'] as const).map((st) => {
-            const meta = statusMeta[st];
-            const checked = !hiddenStatuses.includes(st);
-            return (
-              <label key={st} className="flex items-center justify-between px-2 py-1.5 rounded-lg border border-[#f2f2f2] bg-[#f9fafb]/60 cursor-pointer text-[12px]">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleStatus(st)}
-                    className="rounded accent-[#111827]"
-                  />
-                  <span className="font-medium">{meta.label}</span>
-                </div>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${meta.bg} ${meta.ink}`}>●</span>
-              </label>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
 
   const renderEventCard = (apt: any, compact = false) => {
     const startMins = parseMinutes(apt.start_time);
@@ -384,7 +268,12 @@ export default function AgendaPage() {
               <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: apt.service_color }} />
               {compact ? apt.start_time : meta.label}
             </span>
-            <MoreHorizontal className="w-3.5 h-3.5 text-[#5f6672] shrink-0" />
+            <span
+              title={apt.source === 'public_booking' ? 'Reserva desde Portal Web' : 'Registrada en Recepción / Caja'}
+              className="w-5 h-5 rounded-full bg-white/90 text-[#6b1d3e] flex items-center justify-center shrink-0 border border-black/10"
+            >
+              {apt.source === 'public_booking' ? <Globe className="w-3 h-3" /> : <Store className="w-3 h-3" />}
+            </span>
           </div>
 
           <div className="text-[13px] font-semibold text-[#111827] truncate leading-tight">
@@ -393,6 +282,11 @@ export default function AgendaPage() {
           <div className="text-[11px] text-[#5f6672] truncate">
             {apt.service_name} · {apt.start_time}–{apt.end_time}
           </div>
+          {(apt.deposit_cents ?? 0) > 0 && (
+            <div className="text-[10px] font-bold text-[#065f46] bg-[#d1fae5] px-1.5 py-0.5 rounded inline-block">
+              Abono {formatMoney(apt.deposit_cents)}
+            </div>
+          )}
         </div>
 
         {heightPx >= 88 && (
@@ -410,11 +304,53 @@ export default function AgendaPage() {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-4">
-      {/* Left Mini-Calendar & Filters Panel (Desktop) */}
-      <aside className="hidden lg:block w-[256px] shrink-0 bg-white border border-[#e5e7eb] rounded-2xl p-4 self-start sticky top-6">
-        {SidebarContent}
-      </aside>
+    <div className="space-y-4">
+      {/* Top Horizontal Date Carousel */}
+      <div className="bg-white border border-[#e5e7eb] rounded-2xl p-2.5 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => dateCarouselRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
+          aria-label="Fechas anteriores"
+          className="w-8 h-8 rounded-full border border-[#e5e7eb] flex items-center justify-center shrink-0 hover:bg-[#fdf2f7] cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+
+        <div ref={dateCarouselRef} className="flex items-center gap-2 overflow-x-auto snap-x snap-mandatory flex-1 py-0.5">
+          {carouselDates.map((d) => {
+            const ymd = toYMD(d);
+            const isSelected = ymd === date;
+            const isToday = ymd === todayStr;
+            return (
+              <button
+                key={ymd}
+                type="button"
+                onClick={() => setDate(ymd)}
+                className={`snap-start shrink-0 px-3.5 py-2 rounded-xl border text-center min-w-[74px] cursor-pointer transition-colors ${
+                  isSelected
+                    ? 'bg-[#111827] text-white border-[#111827]'
+                    : isToday
+                      ? 'bg-[#fdf2f7] text-[#6b1d3e] border-[#f8dbe8]'
+                      : 'bg-white text-[#111827] border-[#e5e7eb] hover:bg-[#f9fafb]'
+                }`}
+              >
+                <div className="text-[10px] font-semibold uppercase opacity-80">{WEEKDAY_SHORT[d.getDay()]}</div>
+                <div className="text-[16px] font-bold leading-tight tabular-nums">{d.getDate()}</div>
+                <div className="text-[10px] opacity-75">{MONTH_NAMES[d.getMonth()].slice(0, 3)}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => dateCarouselRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
+          aria-label="Próximas fechas"
+          className="w-8 h-8 rounded-full border border-[#e5e7eb] flex items-center justify-center shrink-0 hover:bg-[#fdf2f7] cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
 
       {/* Main FullCalendar-Style Canvas */}
       <div className="flex-1 min-w-0 bg-white border border-[#e5e7eb] rounded-2xl overflow-hidden flex flex-col">
@@ -427,7 +363,7 @@ export default function AgendaPage() {
                 [
                   { id: 'day', label: 'Día' },
                   { id: 'week', label: 'Semana' },
-                  { id: 'month', label: 'Mes' },
+                  { id: 'month', label: 'Calendario General' },
                 ] as const
               ).map((t) => {
                 const active = view === t.id;
@@ -458,14 +394,6 @@ export default function AgendaPage() {
               className="h-8 px-2.5 rounded-lg border border-[#e5e7eb] text-[12px] font-medium hover:bg-[#f9fafb] cursor-pointer"
             >
               Hoy
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen(true)}
-              className="lg:hidden h-8 px-2.5 rounded-lg border border-[#e5e7eb] text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Filter className="w-3.5 h-3.5" /> Filtros
             </button>
           </div>
 
@@ -668,11 +596,6 @@ export default function AgendaPage() {
           </div>
         )}
       </div>
-
-      {/* Mobile Filters Sheet */}
-      <BottomSheet open={mobileFiltersOpen} onClose={() => setMobileFiltersOpen(false)} title="Calendario y filtros">
-        {SidebarContent}
-      </BottomSheet>
 
       {/* Appointment Detail & Reschedule Sheet */}
       <BottomSheet open={Boolean(selectedApt)} onClose={() => setSelectedApt(null)} title={selectedApt?.customer_name || 'Cita'} subtitle={selectedApt ? `${selectedApt.service_name} · ${selectedApt.start_time} (${selectedApt.estimated_duration_minutes} min)` : undefined}>

@@ -1,4 +1,4 @@
-import { Calendar, Clock, GripVertical, MessageSquare, Phone, Plus, Radio, Search, Sparkles, UserCheck } from 'lucide-react';
+import { Calendar, Clock, Globe, GripVertical, MessageSquare, Phone, Plus, Radio, Search, Sparkles, Store, UserCheck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -383,12 +383,21 @@ export default function KanbanCrmPage() {
                                 {custName}
                               </span>
                             </div>
-                            <span
-                              className="px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums shrink-0"
-                              style={{ backgroundColor: 'var(--theme-surface)', color: 'var(--theme-primary-deep)' }}
-                            >
-                              {timeStr}
-                            </span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span
+                                title={appt.source === 'public_booking' ? 'Reserva desde Portal Web' : 'Registrada en Recepción / Caja'}
+                                className="w-6 h-6 rounded-full border flex items-center justify-center"
+                                style={{ backgroundColor: 'var(--theme-surface)', borderColor: 'var(--theme-border)', color: 'var(--theme-primary-dark)' }}
+                              >
+                                {appt.source === 'public_booking' ? <Globe className="w-3 h-3" /> : <Store className="w-3 h-3" />}
+                              </span>
+                              <span
+                                className="px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums"
+                                style={{ backgroundColor: 'var(--theme-surface)', color: 'var(--theme-primary-deep)' }}
+                              >
+                                {timeStr}
+                              </span>
+                            </div>
                           </div>
 
                           <div className="text-[12px] font-medium" style={{ color: 'var(--theme-primary-dark)' }}>

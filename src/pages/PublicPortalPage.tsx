@@ -16,13 +16,14 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Upload,
   UserCheck,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useTheme } from '@/context/ThemeContext';
-import { api } from '@/lib/api';
+import { api, publicUploadImage } from '@/lib/api';
 import { formatMoney, springPresets } from '@/lib/format';
 
 export default function PublicPortalPage() {
@@ -56,6 +57,10 @@ export default function PublicPortalPage() {
     last_name: '',
     phone: '',
     email: '',
+    payment_preference: 'cash',
+    deposit_dollars: '',
+    deposit_method: 'transfer',
+    deposit_receipt_url: '',
   });
 
   useEffect(() => {
@@ -128,9 +133,13 @@ export default function PublicPortalPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const depositCents = Math.max(0, Math.round((parseFloat(form.deposit_dollars || '0') || 0) * 100));
       const res = await api<{ message: string }>(`/public/portal/${agency.slug}/book`, {
         method: 'POST',
-        body: form,
+        body: {
+          ...form,
+          deposit_cents: depositCents,
+        },
       });
       toast.success(res.message);
       setStep(5);
@@ -458,18 +467,85 @@ export default function PublicPortalPage() {
                         <input id="f-phone" type="tel" required value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} className="w-full h-10 px-3 rounded-xl border text-[14px]" style={{ borderColor: theme.border }} />
                       </div>
                       <div>
-                        <label htmlFor="f-email" className="block text-[11px] font-medium text-[#5f6672] mb-1">Correo electrónico *</label>
-                        <input id="f-email" type="email" required value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} className="w-full h-9 px-3 rounded-lg border border-[#d1d5db] text-[13px]" />
+                        <label htmlFor="f-email" className="block text-[11px] font-medium mb-1" style={{ color: theme.textMuted }}>Correo electrónico *</label>
+                        <input id="f-email" type="email" required value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} className="w-full h-10 px-3 rounded-xl border text-[13px]" style={{ borderColor: theme.border }} />
                       </div>
+
+                      <div className="rounded-xl border p-3 space-y-2.5" style={{ backgroundColor: theme.surfaceSoft, borderColor: theme.border }}>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1" style={{ color: theme.textMuted }}>Método de pago</label>
+                            <select
+                              value={form.payment_preference}
+                              onChange={(e) => setForm((p) => ({ ...p, payment_preference: e.target.value }))}
+                              className="w-full h-9 px-2 rounded-lg border bg-white text-[12px]"
+                              style={{ borderColor: theme.border }}
+                            >
+                              <option value="cash">Efectivo en sucursal</option>
+                              <option value="transfer">Transferencia bancaria</option>
+                              <option value="card">Tarjeta</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium mb-1" style={{ color: theme.textMuted }}>Abono / Anticipo ($)</label>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              placeholder="0.00"
+                              value={form.deposit_dollars}
+                              onChange={(e) => setForm((p) => ({ ...p, deposit_dollars: e.target.value }))}
+                              className="w-full h-9 px-2.5 rounded-lg border bg-white text-[12px] tabular-nums"
+                              style={{ borderColor: theme.border }}
+                            />
+                          </div>
+                        </div>
+
+                        {parseFloat(form.deposit_dollars || '0') > 0 && (
+                          <div className="grid grid-cols-2 gap-2 items-center pt-1">
+                            <select
+                              value={form.deposit_method}
+                              onChange={(e) => setForm((p) => ({ ...p, deposit_method: e.target.value }))}
+                              className="h-9 px-2 rounded-lg border bg-white text-[12px]"
+                              style={{ borderColor: theme.border }}
+                            >
+                              <option value="transfer">Abono por Transferencia</option>
+                              <option value="cash">Abono en Efectivo</option>
+                            </select>
+
+                            <label className="h-9 px-2.5 rounded-lg border bg-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer truncate" style={{ borderColor: theme.border, color: theme.primaryDeep }}>
+                              <Upload className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{form.deposit_receipt_url ? 'Comprobante listo ✓' : 'Subir comprobante'}</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  try {
+                                    const url = await publicUploadImage(f);
+                                    setForm((p) => ({ ...p, deposit_receipt_url: url }));
+                                    toast.success('Comprobante adjuntado');
+                                  } catch (err: any) {
+                                    toast.error(err.message);
+                                  }
+                                }}
+                              />
+                            </label>
+                          </div>
+                        )}
+                      </div>
+
                       <motion.button
                         whileTap={{ scale: 0.97 }}
                         type="submit"
                         disabled={submitting}
-                        style={{ backgroundColor: brandColor }}
-                        className="w-full h-10 rounded-lg text-white font-semibold text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer"
+                        style={{ backgroundColor: theme.primaryDark }}
+                        className="w-full h-10 rounded-xl text-white font-semibold text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer"
                       >
                         {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                        {submitting ? 'Enviando...' : 'SOLICITAR CITA'}
+                        {submitting ? 'Confirmando...' : 'CONFIRMAR CITA'}
                       </motion.button>
                     </motion.form>
                   )}
@@ -479,8 +555,10 @@ export default function PublicPortalPage() {
                       <div className="w-10 h-10 rounded-full bg-[#dcfce7] text-[#14532d] flex items-center justify-center mx-auto">
                         <Check className="w-5 h-5" />
                       </div>
-                      <div className="text-[15px] font-bold">Solicitud enviada</div>
-                      <p className="text-[12px] text-[#5f6672]">Horario apartado por {agency.booking_hold_minutes} min. Recibirás correo al confirmar.</p>
+                      <div className="text-[15px] font-bold">¡Cita confirmada!</div>
+                      <p className="text-[12px]" style={{ color: theme.textMuted }}>
+                        Tu horario quedó confirmado directamente. Te esperamos en {selectedService?.name}.
+                      </p>
                       <button onClick={() => setStep(1)} className="text-[12px] font-semibold cursor-pointer" style={{ color: brandColor }}>
                         Agendar otra cita
                       </button>

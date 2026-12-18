@@ -84,3 +84,20 @@ export async function uploadImage(
   }
   return data.url as string;
 }
+
+export async function publicUploadImage(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const res = await fetch(`${API_URL}/public/upload`, {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+    body: formData,
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.url) {
+    throw new Error(data.message || 'No se pudo subir el comprobante');
+  }
+  return data.url as string;
+}
