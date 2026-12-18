@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -9,8 +9,10 @@ import {
   Plus,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   Square,
   Store,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -60,6 +62,10 @@ export default function AgendaPage() {
   const [date, setDate] = useState(todayStr);
   const [view, setView] = useState<'day' | 'week' | 'month'>('day');
   const [search, setSearch] = useState('');
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [filterProfs, setFilterProfs] = useState<number[]>([]);
+  const [filterStatuses, setFilterStatuses] = useState<string[]>([]);
+  const [filterSource, setFilterSource] = useState<'all' | 'public_booking' | 'internal'>('all');
 
   const [data, setData] = useState<any>({ professionals: [], appointments: [], services: [], customers: [] });
 
@@ -173,16 +179,26 @@ export default function AgendaPage() {
     }
   };
 
-  const visibleProfs = data.professionals || [];
+  const visibleProfs = useMemo(() => {
+    const list = data.professionals || [];
+    if (filterProfs.length === 0) return list;
+    return list.filter((p: any) => filterProfs.includes(p.id));
+  }, [data.professionals, filterProfs]);
 
   const filteredAppointments = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (data.appointments || []).filter((a: any) => {
       if (a.status === 'rejected' || a.status === 'cancelled') return false;
+      if (filterProfs.length > 0 && !filterProfs.includes(a.professional_id)) return false;
+      if (filterStatuses.length > 0 && !filterStatuses.includes(a.status)) return false;
+      if (filterSource === 'public_booking' && a.source !== 'public_booking') return false;
+      if (filterSource === 'internal' && a.source === 'public_booking') return false;
       if (q && !a.customer_name?.toLowerCase().includes(q) && !a.service_name?.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [data.appointments, search]);
+  }, [data.appointments, search, filterProfs, filterStatuses, filterSource]);
+
+  const activeFilterCount = (filterProfs.length > 0 ? 1 : 0) + (filterStatuses.length > 0 ? 1 : 0) + (filterSource !== 'all' ? 1 : 0);
 
   // Week columns (Monday to Sunday)
   const weekDays = useMemo(() => {
@@ -408,6 +424,20 @@ export default function AgendaPage() {
                 className="w-full h-9 pl-8 pr-2.5 rounded-lg border border-[#e5e7eb] bg-[#f9fafb] text-[12px] focus:bg-white focus:outline-none focus:border-[#b8336a]"
               />
             </div>
+
+            <motion.button
+              whileTap={{ scale: 0.96 }}
+              onClick={() => setFilterDrawerOpen(true)}
+              className="h-9 px-3 rounded-lg border border-[#e5e7eb] bg-white text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              Filtros
+              {activeFilterCount > 0 && (
+                <span className="w-4 h-4 rounded-full bg-[#111827] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  {activeFilterCount}
+                </span>
+              )}
+            </motion.button>
 
             <motion.button
               whileTap={{ scale: 0.96 }}
@@ -712,6 +742,152 @@ export default function AgendaPage() {
           </button>
         </form>
       </BottomSheet>
+
+      {/* Right Off-Canvas Filter Drawer */}
+      <AnimatePresence>
+        {filterDrawerOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setFilterDrawerOpen(false)}
+              className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px]"
+            />
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={springPresets.snappy}
+              className="fixed inset-y-0 right-0 z-50 w-full max-w-[340px] bg-white border-l border-[#e5e7eb] shadow-2xl flex flex-col"
+            >
+              <div className="px-5 py-4 border-b border-[#e5e7eb] flex items-center justify-between">
+                <div>
+                  <h2 className="text-[16px] font-bold text-[#111827]">Filtros de Agenda</h2>
+                  <p className="text-[11px] text-[#5f6672]">Filtra por especialista, estado u origen</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFilterDrawerOpen(false)}
+                  className="w-8 h-8 rounded-full border border-[#e5e7eb] flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-5">
+                {/* Origen */}
+                <div className="space-y-2">
+                  <div className="text-[12px] font-bold text-[#111827]">Origen de la cita</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                      { id: 'all', label: 'Todos' },
+                      { id: 'public_booking', label: 'Portal Web' },
+                      { id: 'internal', label: 'Recepción' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setFilterSource(opt.id as any)}
+                        className={`h-8 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                          filterSource === opt.id ? 'bg-[#111827] text-white border-[#111827]' : 'bg-[#f9fafb] border-[#e5e7eb] text-[#5f6672]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Estados */}
+                <div className="space-y-2">
+                  <div className="text-[12px] font-bold text-[#111827]">Estados</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['pending', 'confirmed', 'in_progress', 'completed', 'paid'] as const).map((st) => {
+                      const active = filterStatuses.includes(st);
+                      const meta = statusMeta[st];
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() =>
+                            setFilterStatuses((p) => (p.includes(st) ? p.filter((x) => x !== st) : [...p, st]))
+                          }
+                          className={`px-3 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
+                            active ? 'bg-[#111827] text-white border-[#111827]' : 'bg-[#f9fafb] border-[#e5e7eb] text-[#5f6672]'
+                          }`}
+                        >
+                          {meta.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Agentes / Profesionales */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-bold text-[#111827]">Agentes ({data.professionals.length})</span>
+                    {filterProfs.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setFilterProfs([])}
+                        className="text-[11px] font-semibold text-[#b8336a] cursor-pointer"
+                      >
+                        Ver todos
+                      </button>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    {(data.professionals || []).map((p: any) => {
+                      const checked = filterProfs.includes(p.id);
+                      return (
+                        <label
+                          key={p.id}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-[#e5e7eb] bg-[#f9fafb] cursor-pointer text-[12px]"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setFilterProfs((prev) => (prev.includes(p.id) ? prev.filter((x) => x !== p.id) : [...prev, p.id]))
+                            }
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[#111827] truncate">{p.name}</div>
+                            {p.specialty && <div className="text-[10px] text-[#5f6672] truncate">{p.specialty}</div>}
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-[#e5e7eb] flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterProfs([]);
+                    setFilterStatuses([]);
+                    setFilterSource('all');
+                  }}
+                  className="h-10 px-4 rounded-xl border border-[#e5e7eb] text-[12px] font-semibold cursor-pointer"
+                >
+                  Restablecer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterDrawerOpen(false)}
+                  className="flex-1 h-10 rounded-xl bg-[#111827] text-white text-[13px] font-semibold cursor-pointer"
+                >
+                  Aplicar filtros
+                </button>
+              </div>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
