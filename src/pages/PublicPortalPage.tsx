@@ -57,7 +57,7 @@ export default function PublicPortalPage() {
     last_name: '',
     phone: '',
     email: '',
-    payment_preference: 'cash',
+    payment_preference: 'transfer',
     deposit_dollars: '',
     deposit_method: 'transfer',
     deposit_receipt_url: '',
@@ -481,9 +481,7 @@ export default function PublicPortalPage() {
                               className="w-full h-9 px-2 rounded-lg border bg-white text-[12px]"
                               style={{ borderColor: theme.border }}
                             >
-                              <option value="cash">Efectivo en sucursal</option>
                               <option value="transfer">Transferencia bancaria</option>
-                              <option value="card">Tarjeta</option>
                             </select>
                           </div>
                           <div>
@@ -501,40 +499,33 @@ export default function PublicPortalPage() {
                           </div>
                         </div>
 
-                        {parseFloat(form.deposit_dollars || '0') > 0 && (
-                          <div className="grid grid-cols-2 gap-2 items-center pt-1">
-                            <select
-                              value={form.deposit_method}
-                              onChange={(e) => setForm((p) => ({ ...p, deposit_method: e.target.value }))}
-                              className="h-9 px-2 rounded-lg border bg-white text-[12px]"
-                              style={{ borderColor: theme.border }}
-                            >
-                              <option value="transfer">Abono por Transferencia</option>
-                              <option value="cash">Abono en Efectivo</option>
-                            </select>
-
-                            <label className="h-9 px-2.5 rounded-lg border bg-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer truncate" style={{ borderColor: theme.border, color: theme.primaryDeep }}>
-                              <Upload className="w-3.5 h-3.5 shrink-0" />
-                              <span className="truncate">{form.deposit_receipt_url ? 'Comprobante listo ✓' : 'Subir comprobante'}</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={async (e) => {
-                                  const f = e.target.files?.[0];
-                                  if (!f) return;
-                                  try {
-                                    const url = await publicUploadImage(f);
-                                    setForm((p) => ({ ...p, deposit_receipt_url: url }));
-                                    toast.success('Comprobante adjuntado');
-                                  } catch (err: any) {
-                                    toast.error(err.message);
-                                  }
-                                }}
-                              />
-                            </label>
-                          </div>
-                        )}
+                        <div className="flex items-center gap-2 pt-0.5">
+                          <label className="flex-1 h-9 px-2.5 rounded-lg border bg-white text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer truncate" style={{ borderColor: theme.border, color: theme.primaryDeep }}>
+                            <Upload className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">{form.deposit_receipt_url ? 'Comprobante subido ✓' : 'Subir foto del comprobante'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                try {
+                                  const url = await publicUploadImage(f);
+                                  setForm((p) => ({ ...p, deposit_receipt_url: url }));
+                                  toast.success('Comprobante adjuntado');
+                                } catch (err: any) {
+                                  toast.error(err.message);
+                                }
+                              }}
+                            />
+                          </label>
+                          {form.deposit_receipt_url && (
+                            <a href={form.deposit_receipt_url} target="_blank" rel="noreferrer" className="w-9 h-9 rounded-lg overflow-hidden border shrink-0">
+                              <img src={form.deposit_receipt_url} alt="Comprobante" className="w-full h-full object-cover" />
+                            </a>
+                          )}
+                        </div>
                       </div>
 
                       <motion.button

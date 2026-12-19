@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   Square,
   Store,
+  Upload,
   X,
   XCircle,
 } from 'lucide-react';
@@ -20,7 +21,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useAuth } from '@/context/AuthContext';
-import { api } from '@/lib/api';
+import { api, uploadImage } from '@/lib/api';
 import { formatMoney, springPresets, statusMeta } from '@/lib/format';
 
 const START_HOUR = 0;
@@ -78,7 +79,18 @@ export default function AgendaPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [slots, setSlots] = useState<string[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
-  const [form, setForm] = useState({ customer_id: 0, service_id: 0, professional_id: 0, date, time: '', notes: '' });
+  const [form, setForm] = useState({
+    customer_id: 0,
+    service_id: 0,
+    professional_id: 0,
+    date,
+    time: '',
+    notes: '',
+    payment_preference: 'cash',
+    deposit_dollars: '',
+    deposit_method: 'transfer',
+    deposit_receipt_url: '',
+  });
 
   // Live clock for current-time line
   const [nowTime, setNowTime] = useState(() => new Date());
@@ -152,10 +164,17 @@ export default function AgendaPage() {
       return;
     }
     try {
-      const res = await api<{ message: string }>('/appointments', { method: 'POST', body: form });
+      const depositCents = Math.max(0, Math.round((parseFloat(form.deposit_dollars || '0') || 0) * 100));
+      const res = await api<{ message: string }>('/appointments', {
+        method: 'POST',
+        body: {
+          ...form,
+          deposit_cents: depositCents,
+        },
+      });
       toast.success(res.message);
       setCreateOpen(false);
-      setForm((p) => ({ ...p, time: '', notes: '' }));
+      setForm((p) => ({ ...p, time: '', notes: '', deposit_dollars: '', deposit_receipt_url: '' }));
       await load();
     } catch (err: any) {
       toast.error(err.message);
@@ -657,6 +676,15 @@ export default function AgendaPage() {
               </Link>
             )}
 
+            {selectedApt.deposit_receipt_url && (
+              <div className="rounded-xl border p-3 flex items-center justify-between gap-3 bg-[#fdf2f7] border-[#f8dbe8]">
+                <span className="text-[12px] font-semibold text-[#6b1d3e]">Comprobante de abono adjunto</span>
+                <a href={selectedApt.deposit_receipt_url} target="_blank" rel="noreferrer" className="text-[12px] font-bold text-[#b8336a] underline">
+                  Ver foto →
+                </a>
+              </div>
+            )}
+
             {['pending', 'confirmed'].includes(selectedApt.status) && (
               <div className="pt-2 border-t border-[#f2f2f2]">
                 <button
@@ -737,6 +765,49 @@ export default function AgendaPage() {
               </div>
             )}
           </div>
+          <div className="rounded-xl border border-[#e5e7eb] bg-[#f9fafb] p-3 space-y-2.5">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-medium text-[#5f6672] mb-1">Método de pago</label>
+                <select value={form.payment_preference} onChange={(e) => setForm((p) => ({ ...p, payment_preference: e.target.value }))} className="w-full h-9 px-2 rounded-lg border border-[#d1d5db] text-[12px] bg-white">
+                  <option value="cash">Efectivo</option>
+                  <option value="transfer">Transferencia</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-[#5f6672] mb-1">Abono ($)</label>
+                <input type="number" min="0" step="0.01" placeholder="0.00" value={form.deposit_dollars} onChange={(e) => setForm((p) => ({ ...p, deposit_dollars: e.target.value }))} className="w-full h-9 px-2.5 rounded-lg border border-[#d1d5db] text-[12px] bg-white tabular-nums" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 items-center">
+              <select value={form.deposit_method} onChange={(e) => setForm((p) => ({ ...p, deposit_method: e.target.value }))} className="h-9 px-2 rounded-lg border border-[#d1d5db] text-[12px] bg-white">
+                <option value="transfer">Abono Transferencia</option>
+                <option value="cash">Abono Efectivo</option>
+              </select>
+              <label className="h-9 px-2.5 rounded-lg border border-[#d1d5db] bg-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer truncate">
+                <Upload className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{form.deposit_receipt_url ? 'Comprobante listo ✓' : 'Subir comprobante'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    try {
+                      const url = await uploadImage(f, 'portal');
+                      setForm((p) => ({ ...p, deposit_receipt_url: url }));
+                      toast.success('Comprobante subido');
+                    } catch (err: any) {
+                      toast.error(err.message);
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
           <button type="submit" disabled={!form.time} className="w-full h-11 rounded-xl bg-[#111827] text-white font-semibold text-[14px] cursor-pointer disabled:opacity-40">
             Confirmar cita
           </button>

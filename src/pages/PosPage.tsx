@@ -394,7 +394,6 @@ export default function PosPage() {
                   <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as any)} className="w-full h-9 px-2 rounded-lg border text-[13px]">
                     <option value="cash">Efectivo</option>
                     <option value="transfer">Transferencia</option>
-                    <option value="card">Tarjeta</option>
                   </select>
                 </div>
               </div>
@@ -409,7 +408,6 @@ export default function PosPage() {
                   <select value={secondaryMethod} onChange={(e) => setSecondaryMethod(e.target.value as any)} className="h-9 px-2 rounded-lg border text-[12px] bg-white">
                     <option value="transfer">Transferencia</option>
                     <option value="cash">Efectivo</option>
-                    <option value="card">Tarjeta</option>
                   </select>
                   <input type="number" min="0" step="0.01" placeholder="Monto 2° método ($)" value={secondaryDollars} onChange={(e) => setSecondaryDollars(e.target.value)} className="h-9 px-2.5 rounded-lg border text-[12px] bg-white tabular-nums" />
                 </div>
@@ -640,7 +638,6 @@ export default function PosPage() {
               <select value={movForm.payment_method} onChange={(e) => setMovForm({ ...movForm, payment_method: e.target.value })} className="w-full h-10 px-3 rounded-xl border text-[13px]">
                 <option value="cash">Efectivo</option>
                 <option value="transfer">Transferencia</option>
-                <option value="card">Tarjeta</option>
               </select>
             </div>
           </div>
