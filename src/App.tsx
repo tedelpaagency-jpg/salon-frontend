@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
@@ -30,6 +33,9 @@ function ProtectedRoutes() {
 }
 
 function RootEntry() {
+  if (Capacitor.isNativePlatform()) {
+    return <Navigate to="/agenda" replace />;
+  }
   const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
   if (host === 'atenea.tedelpa.com' || host.startsWith('atenea.')) {
     return <AteneaLandingPage />;
@@ -38,6 +44,13 @@ function RootEntry() {
 }
 
 export default function App() {
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+      StatusBar.setBackgroundColor({ color: '#fdf6f9' }).catch(() => {});
+    }
+  }, []);
+
   return (
     <ThemeProvider>
       <AuthProvider>

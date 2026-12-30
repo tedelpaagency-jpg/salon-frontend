@@ -335,7 +335,7 @@ export default function SalonLayout() {
       </aside>
 
       {/* Mobile Floating Top Pills (Avatar + Branch + Bell) */}
-      <header className="md:hidden sticky top-0 z-30 px-4 pt-3 pb-1 flex items-center justify-between gap-2 pointer-events-none">
+      <header className="md:hidden sticky top-0 z-30 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-1 flex items-center justify-between gap-2 pointer-events-none">
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}
